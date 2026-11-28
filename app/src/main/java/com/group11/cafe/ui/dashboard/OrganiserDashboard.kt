@@ -29,21 +29,45 @@ fun OrganizerDashboard(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Button(
-            onClick = onCreateEventClick
+        ElevatedCard(
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Create Event")
-        }
+            Column(
+                modifier = Modifier.padding(20.dp)
+            ) {
 
+                Text(
+                    "Quick Actions",
+                    style = MaterialTheme.typography.titleLarge
+                )
 
-        Button(onClick = onManageTasksClick) {
-            Text("Manage Tasks")
-        }
+                Spacer(modifier = Modifier.height(12.dp))
 
-        Button(
-            onClick = onViewEventsClick
-        ) {
-            Text("My Events")
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onCreateEventClick
+                ) {
+                    Text("Create Event")
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onViewEventsClick
+                ) {
+                    Text("My Events")
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onManageTasksClick
+                ) {
+                    Text("Manage Tasks")
+                }
+            }
         }
 
     }

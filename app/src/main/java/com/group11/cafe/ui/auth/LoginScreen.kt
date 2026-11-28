@@ -34,6 +34,23 @@ fun LoginScreen(
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(
+            modifier = Modifier.height(80.dp)
+        )
+
+        Text(
+            text = "☕ CAFE",
+            style = MaterialTheme.typography.displaySmall
+        )
+
+        Text(
+            text = "Cool App For Events",
+            style = MaterialTheme.typography.bodyLarge
+        )
+
+        Spacer(
+            modifier = Modifier.height(32.dp)
+        )
 
         Text(
             text = "CAFE Login",

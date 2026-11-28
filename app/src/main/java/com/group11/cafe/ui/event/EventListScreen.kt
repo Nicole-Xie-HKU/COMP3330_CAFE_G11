@@ -29,23 +29,32 @@ fun EventListScreen(
                         onEventClick(event)
                     }
             ) {
-
-                Column(
+                Row(
                     modifier = Modifier.padding(16.dp)
                 ) {
-
                     Text(
-                        text = event.name,
-                        style =
-                            MaterialTheme.typography.titleLarge
+                        text = "📅",
+                        style = MaterialTheme.typography.headlineMedium
                     )
 
-                    Text(
-                        text = event.description
+                    Spacer(
+                        modifier = Modifier.width(12.dp)
                     )
 
-                    if (event.date.isNotBlank()) {
-                        Text(event.date)
+                    Column {
+                        Text(
+                            text = event.name,
+                            style = MaterialTheme.typography.titleLarge
+                        )
+
+                        Text(event.description)
+
+                        if (event.date.isNotBlank()) {
+                            Text(
+                                text = event.date,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }

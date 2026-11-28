@@ -52,11 +52,24 @@ fun SessionListScreen(
                             MaterialTheme.typography.titleLarge
                     )
 
-                    Text(session.location)
+                    Text(
+                        text = session.startTime,
+                        style =
+                            MaterialTheme.typography.titleMedium,
+                        color =
+                            MaterialTheme.colorScheme.primary
+                    )
 
                     Text(
-                        "${session.startTime} - ${session.endTime}"
+                        text = session.title,
+                        style =
+                            MaterialTheme.typography.titleLarge
                     )
+
+                    Text(
+                        text = "📍 ${session.location}"
+                    )
+
 
                     if (TimeUtils.isNow(eventDate, session.startTime, session.endTime, now)) {
                         NowDot()
