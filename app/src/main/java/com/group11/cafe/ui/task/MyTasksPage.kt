@@ -39,15 +39,19 @@ import com.group11.cafe.utils.Feedback
 import com.group11.cafe.utils.TimeUtils
 import com.group11.cafe.viewmodel.SessionViewModel
 import com.group11.cafe.viewmodel.TaskViewModel
+import com.group11.cafe.viewmodel.OrganizationViewModel
+import com.group11.cafe.data.model.OrganizationMember
 
 @Composable
 fun MyTasksPage() {
     val taskViewModel: TaskViewModel = viewModel()
     val sessionViewModel: SessionViewModel = viewModel()
+    val organizationViewModel: OrganizationViewModel = viewModel()
     val crewId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
 
     var tasks by remember { mutableStateOf<List<Task>>(emptyList()) }
     var sessions by remember { mutableStateOf<List<Session>>(emptyList()) }
+    var organizerIds by remember { mutableStateOf<List<String>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var alert by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -55,14 +59,28 @@ fun MyTasksPage() {
     val now = currentTime()
 
     fun loadTasks() {
-        taskViewModel.getTasksForCrew(
-            crewId,
+
+        if (organizerIds.isEmpty()) {
+            tasks = emptyList()
+            isLoading = false
+            return
+        }
+
+        taskViewModel.getTasksForOrganizers(
+            organizerIds,
+
             onSuccess = { loaded ->
+
                 tasks = loaded
+
                 isLoading = false
             },
+
             onFailure = {
-                errorMessage = it.message ?: "Could not load tasks."
+
+                errorMessage =
+                    it.message ?: "Could not load tasks."
+
                 isLoading = false
             }
         )
@@ -87,7 +105,29 @@ fun MyTasksPage() {
     }
 
     LaunchedEffect(crewId) {
-        loadTasks()
+
+        organizationViewModel.getMembershipsForCrew(
+
+            crewId,
+
+            onSuccess = {
+
+                organizerIds =
+                    it.map { member ->
+                        member.organizerId
+                    }
+
+                loadTasks()
+            },
+
+            onFailure = {
+
+                errorMessage =
+                    it.message ?: "Could not load team memberships."
+
+                isLoading = false
+            }
+        )
     }
 
     LaunchedEffect(tasks, sessions) {

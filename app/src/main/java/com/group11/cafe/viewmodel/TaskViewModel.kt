@@ -65,4 +65,17 @@ class TaskViewModel : ViewModel() {
     ) {
         repository.deleteTask(taskId, onSuccess, onFailure)
     }
+
+    fun getTasksForOrganizers(
+        organizerIds: List<String>,
+        onSuccess: (List<Task>) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+
+        repository.getTasksForOrganizers(
+            organizerIds,
+            onSuccess,
+            onFailure
+        )
+    }
 }

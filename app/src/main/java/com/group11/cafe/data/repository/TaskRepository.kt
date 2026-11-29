@@ -166,4 +166,54 @@ class TaskRepository {
                 onFailure(it)
             }
     }
+    fun getTasksForOrganizers(
+        organizerIds: List<String>,
+        onSuccess: (List<Task>) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+
+        if (organizerIds.isEmpty()) {
+            onSuccess(emptyList())
+            return
+        }
+
+        val results = mutableMapOf<String, Task>()
+        var completedQueries = 0
+        var queryFailure: Exception? = null
+
+        organizerIds.forEach { organizerId ->
+
+            firestore
+                .collection("tasks")
+                .whereEqualTo("organizerId", organizerId)
+                .get()
+                .addOnSuccessListener { documents ->
+
+                    documents
+                        .toObjects(Task::class.java)
+                        .forEach { task ->
+                            results[task.id] = task
+                        }
+
+                    completedQueries++
+
+                    if (completedQueries == organizerIds.size) {
+                        queryFailure?.let(onFailure)
+                            ?: onSuccess(results.values.toList())
+                    }
+                }
+                .addOnFailureListener {
+
+                    if (queryFailure == null) {
+                        queryFailure = it
+                    }
+
+                    completedQueries++
+
+                    if (completedQueries == organizerIds.size) {
+                        queryFailure?.let(onFailure)
+                    }
+                }
+        }
+    }
 }
