@@ -13,6 +13,7 @@ import com.group11.cafe.ui.dashboard.ParticipantDashboard
 import com.group11.cafe.ui.event.ParticipantEventsPage
 import com.group11.cafe.ui.organizer.OrganizerMembersPage
 import com.group11.cafe.ui.task.MyTasksPage
+import com.group11.cafe.ui.task.TaskManagementScreen
 
 @Composable
 fun DashboardRoute(navController: NavHostController) {
@@ -27,6 +28,9 @@ fun OrganizerDashboardRoute(navController: NavHostController) {
         },
         onViewEventsClick = {
             navController.navigate(Screen.EventList.route)
+        },
+        onManageTasksClick = {
+            navController.navigate(Screen.OrganizerTasks.route)
         }
     )
 }
@@ -39,8 +43,21 @@ fun CrewDashboardRoute(navController: NavHostController) {
         },
         onEventsClick = {
             navController.navigate(Screen.CrewEvents.route)
+        },
+        onAssignedTasksClick = {
+            navController.navigate(Screen.CrewTasks.route)
         }
     )
+}
+
+@Composable
+fun OrganizerTasksRoute() {
+    TaskManagementScreen(isOrganizer = true)
+}
+
+@Composable
+fun CrewTasksRoute() {
+    TaskManagementScreen(isOrganizer = false)
 }
 
 @Composable
