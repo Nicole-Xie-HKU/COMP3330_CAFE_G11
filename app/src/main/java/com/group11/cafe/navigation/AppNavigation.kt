@@ -53,6 +53,13 @@ import com.group11.cafe.navigation.routes.SessionTasksRoute
 import com.group11.cafe.navigation.routes.ShiftScheduleRoute
 import com.group11.cafe.ui.components.AppBackButton
 import com.group11.cafe.ui.components.AppBottomNavigationBar
+import com.group11.cafe.ui.components.SettingsPage
+import com.group11.cafe.ui.help.AskHelpPage
+import com.group11.cafe.ui.help.HelpListPage
+import com.group11.cafe.ui.organizer.OrganizerMembersPage
+import com.group11.cafe.ui.task.TaskManagementScreen
+import com.group11.cafe.ui.task.MyTasksPage
+import com.group11.cafe.ui.task.SessionTasksPage
 import com.group11.cafe.utils.GuestUtils
 import com.group11.cafe.viewmodel.DashboardViewModel
 
@@ -157,6 +164,209 @@ fun AppNavigation() {
             composable(Screen.Login.route) {
                 LoginRoute(navController)
             }
+        composable(Screen.Login.route) {
+            val loginViewModel: LoginViewModel = viewModel()
+            var isLoading by remember { mutableStateOf(false) }
+            var errorMessage by remember { mutableStateOf<String?>(null) }
+
+            LoginScreen(
+                isLoading = isLoading,
+                errorMessage = errorMessage,
+                onLoginClick = { email, password ->
+                    if (email.isBlank() || password.isBlank()) {
+                        errorMessage = "Enter your email and password."
+                        return@LoginScreen
+                    }
+
+                    isLoading = true
+                    errorMessage = null
+
+                    loginViewModel.login(
+                        email.trim(),
+                        password,
+                        onSuccess = {
+                            isLoading = false
+                            navController.navigate(Screen.Dashboard.route) {
+                                popUpTo(Screen.Login.route) { inclusive = true }
+                            }
+                        },
+                        onFailure = {
+                            isLoading = false
+                            errorMessage = it.message ?: "Login failed."
+                        }
+                    )
+                },
+                onGuestClick = {
+                    isLoading = true
+                    errorMessage = null
+
+                    loginViewModel.loginAsGuest(
+                        onSuccess = {
+                            isLoading = false
+                            navController.navigate(Screen.ParticipantDashboard.route) {
+                                popUpTo(Screen.Login.route) { inclusive = true }
+                            }
+                        },
+                        onFailure = {
+                            isLoading = false
+                            errorMessage = it.message ?: "Guest login failed."
+                        }
+                    )
+                },
+                onRegisterClick = {
+                    navController.navigate(Screen.Register.route)
+                }
+            )
+        }
+
+        composable(Screen.Register.route) {
+            val registerViewModel: RegisterViewModel = viewModel()
+            var isLoading by remember { mutableStateOf(false) }
+            var errorMessage by remember { mutableStateOf<String?>(null) }
+
+            RegisterScreen(
+                isLoading = isLoading,
+                errorMessage = errorMessage,
+                onRegisterClick = { name, email, password, role ->
+                    if (name.isBlank() || email.isBlank() || password.isBlank()) {
+                        errorMessage = "Enter your name, email and password."
+                        return@RegisterScreen
+                    }
+
+                    isLoading = true
+                    errorMessage = null
+
+                    registerViewModel.register(
+                        name.trim(),
+                        email.trim(),
+                        password,
+                        role,
+                        onSuccess = {
+                            isLoading = false
+                            navController.navigate(Screen.Dashboard.route) {
+                                popUpTo(Screen.Login.route) { inclusive = true }
+                            }
+                        },
+                        onFailure = {
+                            isLoading = false
+                            errorMessage = it.message ?: "Registration failed."
+                        }
+                    )
+                }
+            )
+        }
+
+        composable(Screen.Dashboard.route) {
+            DashboardRouter(navController)
+        }
+
+        composable(Screen.OrganizerDashboard.route) {
+            OrganizerDashboard(
+                onCreateEventClick = {
+                    navController.navigate(Screen.CreateEvent.route)
+                },
+                onViewEventsClick = {
+                    navController.navigate(Screen.EventList.route)
+                },
+                onManageTasksClick = {
+                    navController.navigate(Screen.OrganizerTasks.route)
+                }
+            )
+        }
+
+        composable(Screen.CrewDashboard.route) {
+            CrewDashboard(
+                onTasksClick = {
+                    navController.navigate(Screen.MyTasks.route)
+                },
+                onEventsClick = {
+                    navController.navigate(Screen.CrewEvents.route)
+                },
+                onAssignedTasksClick = {
+                    navController.navigate(Screen.CrewTasks.route)
+                }
+            )
+        }
+
+        composable(Screen.OrganizerTasks.route) {
+            TaskManagementScreen(isOrganizer = true)
+        }
+
+        composable(Screen.CrewTasks.route) {
+            TaskManagementScreen(isOrganizer = false)
+        }
+
+        composable(
+            route = Screen.AttendanceScanner.route,
+            arguments = listOf(
+                navArgument("eventId") { type = NavType.StringType },
+                navArgument("sessionId") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            AttendanceScannerPage(
+                eventId = backStackEntry.arguments?.getString("eventId").orEmpty(),
+                sessionId = backStackEntry.arguments?.getString("sessionId").orEmpty()
+            )
+        }
+
+        composable(
+            route = Screen.AttendanceList.route,
+            arguments = listOf(
+                navArgument("eventId") { type = NavType.StringType },
+                navArgument("sessionId") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            AttendanceListPage(
+                eventId = backStackEntry.arguments?.getString("eventId").orEmpty(),
+                sessionId = backStackEntry.arguments?.getString("sessionId").orEmpty()
+            )
+        }
+
+        composable(Screen.ParticipantDashboard.route) {
+            ParticipantDashboard(
+                onLastEventClick = {
+                    navController.navigate(
+                        Screen.ParticipantSchedule.createRoute(it)
+                    )
+                }
+            )
+        }
+
+        composable(Screen.ParticipantEventsTab.route) {
+            ParticipantEventsPage(
+                onEventClick = {
+                    navController.navigate(
+                        Screen.ParticipantSchedule.createRoute(it.id)
+                    )
+                }
+            )
+        }
+
+        composable(Screen.ParticipantSettings.route) {
+            SettingsPage(
+                onLogoutClick = {
+                    logout(navController)
+                }
+            )
+        }
+
+        composable(Screen.MyTasks.route) {
+            MyTasksPage()
+        }
+
+        composable(Screen.CrewEvents.route) {
+            CrewEventsPage(
+                onEventClick = {
+                    navController.navigate(
+                        Screen.EventDetails.createRoute(it.id)
+                    )
+                }
+            )
+        }
+
+        composable(Screen.CrewTeam.route) {
+            CrewTeamPage()
+        }
 
             composable(Screen.Register.route) {
                 RegisterRoute(navController)
