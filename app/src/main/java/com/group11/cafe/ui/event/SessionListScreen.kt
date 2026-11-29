@@ -53,17 +53,11 @@ fun SessionListScreen(
                     )
 
                     Text(
-                        text = session.startTime,
+                        text = "${session.startTime} – ${session.endTime}",
                         style =
                             MaterialTheme.typography.titleMedium,
                         color =
                             MaterialTheme.colorScheme.primary
-                    )
-
-                    Text(
-                        text = session.title,
-                        style =
-                            MaterialTheme.typography.titleLarge
                     )
 
                     Text(
