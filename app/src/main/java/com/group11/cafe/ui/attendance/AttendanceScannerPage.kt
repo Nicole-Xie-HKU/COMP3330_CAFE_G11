@@ -1,5 +1,18 @@
 package com.group11.cafe.ui.attendance
 
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -106,18 +119,33 @@ fun AttendanceScannerPage(
 
         AnimatedVisibility(
             visible = isSuccess,
-            enter = scaleIn() + fadeIn(),
+            enter = scaleIn(spring(dampingRatio = 0.5f), initialScale = 0.6f) + fadeIn(),
             exit = fadeOut()
         ) {
-            Text(
-                text = "\u2713",
-                fontSize = 64.sp,
-                color = Color(0xFF2E7D32)
-            )
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            ) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Outlined.CheckCircle,
+                        null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(start = 12.dp)
+                    )
+                }
+            }
         }
 
         if (isDone) {
             Button(
+                modifier = Modifier.fillMaxWidth().height(52.dp),
                 onClick = {
                     isDone = false
                     isSuccess = false

@@ -13,6 +13,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -133,11 +135,11 @@ fun TaskManagementScreen(isOrganizer: Boolean) {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Column {
-                Button(
+                OutlinedButton(modifier = Modifier.fillMaxWidth(),
                     onClick = { isEventMenuExpanded = true },
                     enabled = events.isNotEmpty()
                 ) {
-                    Text(selectedEvent?.name ?: "Select event")
+                    Text((selectedEvent?.name ?: "Select event") + "  ▾")
                 }
                 DropdownMenu(
                     expanded = isEventMenuExpanded,
@@ -160,8 +162,8 @@ fun TaskManagementScreen(isOrganizer: Boolean) {
             Spacer(modifier = Modifier.height(8.dp))
 
             Column {
-                Button(onClick = { isCrewMenuExpanded = true }) {
-                    Text(selectedCrew?.name ?: "Assign crew (optional)")
+                OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { isCrewMenuExpanded = true }) {
+                    Text((selectedCrew?.name ?: "Assign crew (optional)") + "  ▾")
                 }
                 DropdownMenu(
                     expanded = isCrewMenuExpanded,
@@ -273,7 +275,7 @@ fun TaskManagementScreen(isOrganizer: Boolean) {
                             Text(if (task.completed) "Completed" else "Open")
                             if (!isOrganizer && !task.completed) {
                                 Spacer(modifier = Modifier.height(8.dp))
-                                Button(
+                                FilledTonalButton(
                                     onClick = {
                                         taskViewModel.setTaskCompleted(
                                             taskId = task.id,

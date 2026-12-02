@@ -1,5 +1,25 @@
 package com.group11.cafe.ui.event
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AddCircle
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.PanTool
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.group11.cafe.ui.components.EventCover
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -103,18 +123,19 @@ fun ParticipantScheduleScreen(
             .fillMaxSize()
             .padding(24.dp)
     ) {
-        Text(
-            text = "Event Schedule",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Text("${event.name} ${event.date}")
-
+        EventCover(event)
         if (SignupButton.visible(GuestUtils.isGuest())) {
             Spacer(modifier = Modifier.height(12.dp))
 
+            val going = signup != null
+            val haptics = LocalHapticFeedback.current
             Button(
+                colors = if (going) ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ) else ButtonDefaults.buttonColors(),
                 onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     val userId = uid
                     if (userId.isNullOrBlank() || !SignupButton.canPress(isSaving, event.id)) {
                         return@Button
@@ -152,7 +173,13 @@ fun ParticipantScheduleScreen(
                 enabled = SignupButton.canPress(isSaving, event.id),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(SignupButton.label(signup != null))
+                AnimatedContent(going, label = "going") { isGoing ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (isGoing) Icons.Outlined.CheckCircle else Icons.Outlined.AddCircle, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(SignupButton.label(isGoing))
+                    }
+                }
             }
 
             if (signupError != null) {
@@ -163,17 +190,46 @@ fun ParticipantScheduleScreen(
             }
         }
 
-        if (!isOnline) {
-            Text("Offline. Showing the saved schedule.")
+        AnimatedVisibility(!isOnline) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp)
+                    .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.medium)
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Outlined.CloudOff, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Text(
+                    "Offline. Showing the saved schedule.",
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
         }
-
-        Button(onClick = onAnnouncementsClick) {
-            Text("Announcements")
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FilledTonalButton(onClick = onAnnouncementsClick, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Outlined.Campaign, null)
+                Spacer(Modifier.width(6.dp))
+                Text("News")
+            }
+            FilledTonalButton(
+                onClick = onHelpClick,
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                )
+            ) {
+                Icon(Icons.Outlined.PanTool, null)
+                Spacer(Modifier.width(6.dp))
+                Text("Need help")
+            }
         }
-
-        Button(onClick = onHelpClick) {
-            Text("Need Help (or shake)")
-        }
+        Text(
+            "or shake your phone for help",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp)
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 

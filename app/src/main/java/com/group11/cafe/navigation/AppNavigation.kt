@@ -4,7 +4,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBar
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import com.group11.cafe.ui.components.Motion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -117,8 +126,11 @@ fun AppNavigation() {
                 currentRoute != Screen.Dashboard.route &&
                 currentRoute !in rootRoutes
             ) {
-                TopAppBar(
-                    title = {},
+                CenterAlignedTopAppBar(
+                    title = { Text(screenTitle(currentRoute), style = MaterialTheme.typography.titleLarge) },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    ),
                     navigationIcon = {
                         AppBackButton(
                             onClick = {
@@ -152,6 +164,18 @@ fun AppNavigation() {
         NavHost(
             navController = navController,
             startDestination = startRoute,
+            enterTransition = {
+                if (initialState.destination.route in rootRoutes && targetState.destination.route in rootRoutes) {
+                    fadeIn(tween(200))
+                } else {
+                    slideInHorizontally(tween(Motion.MEDIUM, easing = Motion.Emphasized)) { it / 10 } + fadeIn(tween(Motion.MEDIUM))
+                }
+            },
+            exitTransition = { fadeOut(tween(Motion.SHORT)) },
+            popEnterTransition = { fadeIn(tween(Motion.MEDIUM)) },
+            popExitTransition = {
+                slideOutHorizontally(tween(Motion.MEDIUM)) { it / 10 } + fadeOut(tween(Motion.SHORT))
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
@@ -409,5 +433,30 @@ fun AppNavigation() {
                 )
             }
         }
+    }
+}
+
+private fun screenTitle(route: String?): String {
+    return when (route) {
+        Screen.Register.route -> "Sign up"
+        Screen.CreateEvent.route -> "New event"
+        Screen.EditEvent.route -> "Edit event"
+        Screen.EventList.route -> "My events"
+        Screen.EventDetails.route -> "Event"
+        Screen.Announcements.route -> "Announcements"
+        Screen.AskHelp.route -> "Ask for help"
+        Screen.HelpList.route -> "Help requests"
+        Screen.SessionList.route -> "Sessions"
+        Screen.CreateSession.route -> "New session"
+        Screen.EditSession.route -> "Edit session"
+        Screen.ParticipantSchedule.route -> "Schedule"
+        Screen.ParticipantSession.route, Screen.SessionDetails.route -> "Session"
+        Screen.SessionTasks.route -> "Session tasks"
+        Screen.ShiftSchedule.route -> "Running late or early"
+        Screen.AttendanceScanner.route -> "Scan check-ins"
+        Screen.AttendanceList.route -> "Attendance"
+        Screen.OrganizerTasks.route, Screen.CrewTasks.route -> "Tasks"
+        Screen.MyTasks.route -> "My tasks"
+        else -> ""
     }
 }

@@ -25,4 +25,17 @@ object Prefs {
             .getString("lastEventName", "")
             .orEmpty()
     }
+
+    fun themeMode(context: Context): String {
+        return context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+            .getString("themeMode", "System")
+            .orEmpty()
+    }
+
+    fun setThemeMode(context: Context, mode: String) {
+        context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString("themeMode", mode)
+            .apply()
+    }
 }

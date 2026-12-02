@@ -1,5 +1,22 @@
 package com.group11.cafe.ui.task
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material3.Icon
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextDecoration
+import com.group11.cafe.ui.components.EmptyState
+import com.group11.cafe.ui.components.PressableCard
+import com.group11.cafe.ui.components.ProgressRing
+import com.group11.cafe.ui.components.RollingText
+
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -179,15 +196,8 @@ fun MyTasksPage() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp)
+            .padding(20.dp)
     ) {
-        Text(
-            text = "My Tasks",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         if (alert != null) {
             Text(
                 text = alert ?: "",
@@ -205,39 +215,76 @@ fun MyTasksPage() {
         if (isLoading) {
             CircularProgressIndicator()
         } else if (tasks.isEmpty()) {
-            Text("You have no tasks yet.")
+            EmptyState(Icons.Outlined.Checklist, "You have no tasks yet.", "Tasks the organizer gives you appear here.")
         } else {
             val sortedTasks = tasks
                 .filter { task -> sessions.any { it.id == task.sessionId } }
                 .sortedBy { TimeUtils.toMillis(it.eventDate, timeOf(it)) }
+            val doneCount = sortedTasks.count { it.done }
 
-            LazyColumn {
-                items(sortedTasks) { task ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 16.dp)) {
+                ProgressRing(doneCount, sortedTasks.size)
+                Column(Modifier.padding(start = 16.dp)) {
+                    Text("My tasks", style = MaterialTheme.typography.headlineMedium)
+                    Text("$doneCount of ${sortedTasks.size} done", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(sortedTasks, key = { it.id }) { task ->
                     val session = sessions.find { it.id == task.sessionId }
+                    val haptics = LocalHapticFeedback.current
+                    val textColor by animateColorAsState(
+                        if (task.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                        label = "done"
+                    )
 
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
+                    PressableCard(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            setDone(task, !task.done)
+                        },
+                        modifier = Modifier.fillMaxWidth().animateItem()
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = task.done,
-                                onCheckedChange = { setDone(task, it) }
-                            )
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Crossfade(task.done, label = "tick") { done ->
+                                Icon(
+                                    if (done) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                                    contentDescription = if (done) "Done" else "Not done",
+                                    tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
 
-                            Column(modifier = Modifier.padding(8.dp)) {
-                                Text("${timeOf(task)} ${task.title}")
-                                Text("${task.eventName} ${task.eventDate}")
-
-                                if (!task.done) {
-                                    Text(TimeUtils.timeLeft(task.eventDate, timeOf(task), now))
-                                }
-
+                            Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                Text(
+                                    task.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = textColor,
+                                    textDecoration = if (task.done) TextDecoration.LineThrough else null
+                                )
                                 if (session != null) {
-                                    Text("${session.title} at ${session.location}")
+                                    Text(
+                                        "${session.title} at ${session.location}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Text(
+                                    "${task.eventName} ${task.eventDate}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (!task.done) {
+                                    Text(
+                                        TimeUtils.timeLeft(task.eventDate, timeOf(task), now),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
                                 }
                             }
+
+                            RollingText(timeOf(task), MaterialTheme.typography.titleMedium, MaterialTheme.colorScheme.primary)
                         }
                     }
                 }

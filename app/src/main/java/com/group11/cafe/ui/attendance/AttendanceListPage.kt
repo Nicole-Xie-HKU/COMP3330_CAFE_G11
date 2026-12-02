@@ -1,5 +1,23 @@
 package com.group11.cafe.ui.attendance
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Celebration
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import com.group11.cafe.ui.components.AvatarInitial
+import com.group11.cafe.ui.components.EmptyState
+import com.group11.cafe.ui.components.ProgressRing
+import com.group11.cafe.ui.components.enterUp
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -74,19 +92,15 @@ fun AttendanceListPage(
     val checkedInIds = records.map { it.participantId }.toSet()
     val notCheckedIn = signups.filter { it.userId !in checkedInIds }
 
+    var showMissing by remember { mutableStateOf(true) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = "Attendance",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         if (!attendanceReady || !signupsReady) {
             CircularProgressIndicator()
         } else {
@@ -95,47 +109,48 @@ fun AttendanceListPage(
                     text = errorMessage ?: "",
                     color = MaterialTheme.colorScheme.error
                 )
-                Spacer(modifier = Modifier.height(12.dp))
             }
 
-            Text("${records.size} of ${signups.size} checked in")
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "Not checked in yet",
-                style = MaterialTheme.typography.titleLarge
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            if (notCheckedIn.isEmpty()) {
-                Text("Everyone who saved a place has checked in.")
-            } else {
-                notCheckedIn.forEach { signup ->
-                    Text(
-                        text = signup.participantName,
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ProgressRing(records.size, signups.size, 104.dp)
+                Column(Modifier.padding(start = 16.dp)) {
+                    Text("Checked in", style = MaterialTheme.typography.headlineSmall)
+                    Text("${records.size} of ${signups.size} checked in", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                SegmentedButton(showMissing, { showMissing = true }, SegmentedButtonDefaults.itemShape(0, 2)) {
+                    Text("Not yet (${notCheckedIn.size})")
+                }
+                SegmentedButton(!showMissing, { showMissing = false }, SegmentedButtonDefaults.itemShape(1, 2)) {
+                    Text("Arrived (${checkedIn.size})")
+                }
+            }
 
-            Text(
-                text = "Checked in",
-                style = MaterialTheme.typography.titleLarge
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            checkedIn.forEach { record ->
-                Text(
-                    text = attendanceLine(record),
-                    modifier = Modifier.padding(vertical = 4.dp)
-                )
+            if (showMissing) {
+                if (notCheckedIn.isEmpty()) {
+                    EmptyState(Icons.Outlined.Celebration, "Everyone who saved a place has checked in.")
+                } else {
+                    notCheckedIn.forEachIndexed { index, signup ->
+                        PersonRow(signup.participantName, "Not checked in", Modifier.enterUp(index))
+                    }
+                }
+            } else {
+                checkedIn.forEachIndexed { index, record ->
+                    PersonRow(record.participantName, attendanceLine(record).removePrefix(record.participantName).removePrefix(", "), Modifier.enterUp(index))
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun PersonRow(name: String, detail: String, modifier: Modifier) {
+    Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        AvatarInitial(name)
+        Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+        Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

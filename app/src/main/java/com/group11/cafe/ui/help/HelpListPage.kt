@@ -1,5 +1,18 @@
 package com.group11.cafe.ui.help
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import com.group11.cafe.ui.components.EmptyState
+import com.group11.cafe.ui.components.LateColor
+import com.group11.cafe.ui.components.StatusChip
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,34 +88,31 @@ fun HelpListPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp)
+            .padding(20.dp)
     ) {
-        Text(
-            text = "Help Requests",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         if (message != null) {
-            Text(message ?: "")
+            Text(message ?: "", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 8.dp))
         }
-
         if (requests.isEmpty()) {
-            Text("Nobody needs help right now.")
+            EmptyState(Icons.Outlined.SentimentSatisfied, "Nobody needs help right now.", "New requests appear here with a beep.")
         }
-
-        LazyColumn {
-            items(requests) { request ->
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(requests, key = { it.id }) { request ->
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
+                    modifier = Modifier.fillMaxWidth().animateItem(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("${request.requesterName} at ${request.place}")
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Place, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.tertiary)
+                            Text(
+                                "${request.requesterName} at ${request.place}",
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(start = 6.dp)
+                            )
+                        }
                         Text(request.note)
-
+                        HelpStatus(request)
                         if (request.status == "open") {
                             Button(
                                 onClick = {
@@ -118,21 +128,22 @@ fun HelpListPage(
                                         },
                                         onFailure = { message = it.message }
                                     )
-                                }
+                                },
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("I Will Go")
+                                Icon(Icons.Outlined.DirectionsRun, null)
+                                Text("I will go", modifier = Modifier.padding(start = 8.dp))
                             }
                         } else {
-                            Text("${request.crewName} is going")
-
-                            Button(
+                            FilledTonalButton(
                                 onClick = {
                                     helpViewModel.finish(
                                         request.id,
                                         onSuccess = { message = "Marked as done." },
                                         onFailure = { message = it.message }
                                     )
-                                }
+                                },
+                                modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text("Done")
                             }
@@ -141,5 +152,14 @@ fun HelpListPage(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HelpStatus(request: com.group11.cafe.data.model.HelpRequest) {
+    when (request.status) {
+        "open" -> StatusChip("Waiting for crew", Icons.Outlined.PanTool, MaterialTheme.colorScheme.tertiary)
+        "claimed" -> StatusChip("${request.crewName} is coming", Icons.Outlined.DirectionsRun, LateColor)
+        else -> StatusChip("Done", Icons.Outlined.CheckCircle, MaterialTheme.colorScheme.primary)
     }
 }

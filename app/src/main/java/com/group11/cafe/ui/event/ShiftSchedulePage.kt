@@ -1,5 +1,38 @@
 package com.group11.cafe.ui.event
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextDecoration
+import com.group11.cafe.ui.components.EarlyColor
+import com.group11.cafe.ui.components.LateColor
+import com.group11.cafe.ui.components.PrimaryButton
+import com.group11.cafe.ui.components.SectionTitle
+import com.group11.cafe.ui.components.StatusChip
+import com.group11.cafe.utils.Feedback
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -80,101 +113,118 @@ fun ShiftSchedulePage(
         load()
     }
 
+    val context = LocalContext.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = "Shift Schedule",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         val start = startingSession
-
         if (isLoading) {
             CircularProgressIndicator()
         } else if (start != null) {
-            Text("From ${start.title} onwards")
-
-            Row {
-                listOf(-15, 15, 30).forEach { value ->
-                    Button(
-                        modifier = Modifier.padding(end = 8.dp),
+            Text("From ${start.title} onwards", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "Pick how far to move this and every later session. Fixed sessions stay put.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            val amounts = listOf(-15, 15, 30)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                amounts.forEachIndexed { index, value ->
+                    SegmentedButton(
+                        selected = minutes == value,
                         onClick = {
                             minutes = value
                             message = null
-                        }
+                        },
+                        shape = SegmentedButtonDefaults.itemShape(index, amounts.size)
                     ) {
-                        Text(if (value > 0) "+$value" else "$value")
+                        Text(if (value > 0) "+$value min" else "$value min")
                     }
                 }
             }
 
-            if (minutes != 0) {
-                val before = ShiftUtils.sessionsToMove(sessions, start)
-                val after = ShiftUtils.move(before, minutes)
-                val staying = ShiftUtils.fixedSessionsStaying(sessions, start)
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                if (before.isEmpty()) {
-                    Text("Nothing to move. These sessions are fixed.")
-                } else if (ShiftUtils.passesMidnight(before, minutes)) {
-                    Text("A session would pass midnight.")
-                } else {
-                    val clashes = ShiftUtils.clashes(sessions, after)
-
-                    Text(
-                        text = "Preview",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-
-                    after.forEach { moved ->
-                        val old = before.find { it.id == moved.id }
-                        Text("${moved.title}: ${old?.startTime} to ${moved.startTime}")
-                    }
-
-                    clashes.forEach {
-                        Text(
-                            text = "Overlaps with $it.",
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-
-                    staying.forEach {
-                        Text("${it.title} stays at ${it.startTime} (fixed)")
-                    }
-
-                    if (clashes.isEmpty()) {
-                        Button(
-                            onClick = {
-                                save(after, "Schedule moved.", before)
+            AnimatedContent(minutes, label = "preview") { amount ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (amount != 0) {
+                        val before = ShiftUtils.sessionsToMove(sessions, start)
+                        val after = ShiftUtils.move(before, amount)
+                        val staying = ShiftUtils.fixedSessionsStaying(sessions, start)
+                        if (before.isEmpty()) {
+                            InfoCard(Icons.Outlined.Lock, "Nothing to move. These sessions are fixed.", false)
+                        } else if (ShiftUtils.passesMidnight(before, amount)) {
+                            InfoCard(Icons.Outlined.Warning, "A session would pass midnight.", true)
+                        } else {
+                            val clashes = ShiftUtils.clashes(sessions, after)
+                            SectionTitle("Preview")
+                            after.forEach { moved ->
+                                val old = before.find { it.id == moved.id }
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                ) {
+                                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(moved.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                        Text(
+                                            old?.startTime ?: "",
+                                            textDecoration = TextDecoration.LineThrough,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.padding(horizontal = 6.dp).size(16.dp))
+                                        Text(
+                                            moved.startTime,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = if (amount > 0) LateColor else EarlyColor
+                                        )
+                                    }
+                                }
                             }
-                        ) {
-                            Text("Confirm")
+                            staying.forEach {
+                                StatusChip("${it.title} stays at ${it.startTime}", Icons.Outlined.Lock, MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            clashes.forEach {
+                                InfoCard(Icons.Outlined.Warning, "Overlaps with $it.", true)
+                            }
+                            if (clashes.isEmpty()) {
+                                PrimaryButton("Move ${after.size} sessions", {
+                                    Feedback.success(context)
+                                    save(after, "Schedule moved.", before)
+                                })
+                            }
                         }
                     }
                 }
             }
 
             if (oldSessions.isNotEmpty()) {
-                Button(
+                FilledTonalButton(
                     onClick = {
                         save(oldSessions, "Shift undone.", emptyList())
-                    }
+                    },
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Undo Last Shift")
+                    Icon(Icons.AutoMirrored.Outlined.Undo, null)
+                    Text("Undo last shift", modifier = Modifier.padding(start = 8.dp))
                 }
             }
         }
 
-        if (message != null) {
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(message ?: "")
+        AnimatedVisibility(message != null, enter = fadeIn() + scaleIn(spring(dampingRatio = 0.5f), initialScale = 0.8f)) {
+            InfoCard(Icons.Outlined.CheckCircle, message ?: "", false)
+        }
+    }
+}
+
+@Composable
+private fun InfoCard(icon: ImageVector, text: String, error: Boolean) {
+    val container = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
+    val content = if (error) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = container)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = content)
+            Text(text, color = content, modifier = Modifier.padding(start = 10.dp))
         }
     }
 }

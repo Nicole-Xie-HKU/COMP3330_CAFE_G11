@@ -1,5 +1,8 @@
 package com.group11.cafe.ui.event
 
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -122,7 +125,7 @@ fun CreateSessionScreen(
             modifier = Modifier.height(12.dp)
         )
 
-        Button(
+        OutlinedButton(
             onClick = {
                 showStartPicker = true
             },
@@ -141,7 +144,7 @@ fun CreateSessionScreen(
             modifier = Modifier.height(12.dp)
         )
 
-        Button(
+        OutlinedButton(
             onClick = {
                 showEndPicker = true
             },
@@ -157,14 +160,19 @@ fun CreateSessionScreen(
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(
+            Column(Modifier.weight(1f)) {
+                Text("Fixed time")
+                Text(
+                    "Stays put when you shift the schedule",
+                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                )
+            }
+            Switch(
                 checked = fixedTime,
                 onCheckedChange = {
                     fixedTime = it
                 }
             )
-
-            Text("Fixed time (never shifted)")
         }
 
         Spacer(

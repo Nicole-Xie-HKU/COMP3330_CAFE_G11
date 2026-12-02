@@ -1,5 +1,19 @@
 package com.group11.cafe.ui.event
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import com.group11.cafe.ui.components.EmptyState
+import com.group11.cafe.ui.components.LateColor
+import com.group11.cafe.ui.components.StatusChip
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -74,46 +88,41 @@ fun AnnouncementsPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp)
+            .padding(20.dp)
     ) {
-        Text(
-            text = "Announcements",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        if (canPost) {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                label = { Text("Message") }
-            )
-
-            Button(onClick = { post() }) {
-                Text("Post")
+        if (message != null) {
+            Text(message ?: "", color = MaterialTheme.colorScheme.primary)
+        }
+        if (announcements.isEmpty()) {
+            EmptyState(Icons.Outlined.Campaign, "No announcements yet.", "News from the organizer shows up here.")
+        }
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(announcements, key = { it.id }) { item ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().animateItem(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Row(Modifier.padding(16.dp)) {
+                        Icon(Icons.Outlined.Campaign, null, tint = MaterialTheme.colorScheme.secondary)
+                        Text(
+                            text = item.text,
+                            modifier = Modifier.padding(start = 12.dp)
+                        )
+                    }
+                }
             }
         }
-
-        if (message != null) {
-            Text(message ?: "")
-        }
-
-        if (announcements.isEmpty()) {
-            Text("No announcements yet.")
-        }
-
-        LazyColumn {
-            items(announcements) { item ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                ) {
-                    Text(
-                        text = item.text,
-                        modifier = Modifier.padding(16.dp)
-                    )
+        if (canPost) {
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text("Message") },
+                    shape = MaterialTheme.shapes.extraLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                FilledIconButton(onClick = { post() }, modifier = Modifier.padding(start = 8.dp)) {
+                    Icon(Icons.AutoMirrored.Outlined.Send, "Post")
                 }
             }
         }

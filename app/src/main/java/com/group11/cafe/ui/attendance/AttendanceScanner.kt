@@ -1,6 +1,22 @@
 
 package com.group11.cafe.ui.attendance
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -56,16 +72,10 @@ fun AttendanceScanner(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "Attendance Scanner",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
         if (statusMessage != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-
             Text(
                 text = statusMessage,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
             )
         }
@@ -76,13 +86,19 @@ fun AttendanceScanner(
             val lifecycleOwner = context as? LifecycleOwner
 
             if (lifecycleOwner != null) {
-                CameraPreview(
-                    lifecycleOwner = lifecycleOwner,
-                    onQrScanned = onQrScanned,
-                    modifier = Modifier
+                Box(
+                    Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                )
+                        .clip(RoundedCornerShape(28.dp))
+                ) {
+                    CameraPreview(
+                        lifecycleOwner = lifecycleOwner,
+                        onQrScanned = onQrScanned,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Viewfinder()
+                }
             } else {
                 Text("Camera lifecycle is unavailable.")
             }
@@ -227,4 +243,31 @@ private fun CameraPreview(
             previewView
         }
     )
+}
+
+@Composable
+private fun Viewfinder() {
+    val sweep = rememberInfiniteTransition(label = "scan")
+    val line by sweep.animateFloat(0f, 1f, infiniteRepeatable(tween(1600), RepeatMode.Reverse), label = "line")
+    val green = MaterialTheme.colorScheme.primaryContainer
+    Canvas(Modifier.fillMaxSize()) {
+        val side = size.minDimension * 0.65f
+        val left = (size.width - side) / 2
+        val top = (size.height - side) / 2
+        val shade = Color.Black.copy(alpha = 0.45f)
+        drawRect(shade, Offset.Zero, Size(size.width, top))
+        drawRect(shade, Offset(0f, top + side), Size(size.width, size.height - top - side))
+        drawRect(shade, Offset(0f, top), Size(left, side))
+        drawRect(shade, Offset(left + side, top), Size(size.width - left - side, side))
+        val arm = side * 0.18f
+        val width = 5.dp.toPx()
+        listOf(Offset(left, top) to Offset(1f, 1f), Offset(left + side, top) to Offset(-1f, 1f),
+            Offset(left, top + side) to Offset(1f, -1f), Offset(left + side, top + side) to Offset(-1f, -1f)
+        ).forEach { (corner, dir) ->
+            drawLine(Color.White, corner, corner + Offset(arm * dir.x, 0f), width, StrokeCap.Round)
+            drawLine(Color.White, corner, corner + Offset(0f, arm * dir.y), width, StrokeCap.Round)
+        }
+        val y = top + side * line
+        drawLine(green, Offset(left + 12f, y), Offset(left + side - 12f, y), 3.dp.toPx(), StrokeCap.Round)
+    }
 }
