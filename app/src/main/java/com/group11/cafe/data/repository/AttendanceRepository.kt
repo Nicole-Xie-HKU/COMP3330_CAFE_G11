@@ -14,9 +14,8 @@ class AttendanceRepository {
         eventId: String,
         sessionId: String,
         participantId: String,
-        participantName: String = "",
         checkedInBy: String = "",
-        onSuccess: (Boolean) -> Unit,
+        onSuccess: (String, Boolean) -> Unit,
         onFailure: (Exception) -> Unit
     ) {
         val recordId = AttendanceRecordId.create(
@@ -31,10 +30,12 @@ class AttendanceRepository {
 
         firestore.runTransaction { transaction ->
 
+            val member = transaction.get(firestore.collection("eventMembers").document("${eventId}_${participantId}"))
+            val participantName = member.getString("name") ?: throw IllegalStateException("Not registered for this event")
             val existingRecord = transaction.get(attendanceRef)
 
             if (existingRecord.exists()) {
-                false
+                participantName to false
             } else {
                 val attendance = hashMapOf(
                     "id" to recordId,
@@ -47,11 +48,11 @@ class AttendanceRepository {
                 )
 
                 transaction.set(attendanceRef, attendance)
-                true
+                participantName to true
             }
 
-        }.addOnSuccessListener { isNewCheckIn ->
-            onSuccess(isNewCheckIn)
+        }.addOnSuccessListener { (name, isNew) ->
+            onSuccess(name, isNew)
         }.addOnFailureListener { exception ->
             onFailure(exception)
         }

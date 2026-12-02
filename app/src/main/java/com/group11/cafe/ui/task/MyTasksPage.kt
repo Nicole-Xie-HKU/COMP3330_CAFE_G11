@@ -58,52 +58,27 @@ import com.group11.cafe.utils.Feedback
 import com.group11.cafe.utils.TimeUtils
 import com.group11.cafe.viewmodel.SessionViewModel
 import com.group11.cafe.viewmodel.TaskViewModel
-import com.group11.cafe.viewmodel.OrganizationViewModel
+import com.group11.cafe.data.repository.TaskRepository
+import com.group11.cafe.data.repository.EventMemberRepository
+import com.group11.cafe.data.model.UserRole
 import com.group11.cafe.data.model.OrganizationMember
 
 @Composable
 fun MyTasksPage() {
     val taskViewModel: TaskViewModel = viewModel()
     val sessionViewModel: SessionViewModel = viewModel()
-    val organizationViewModel: OrganizationViewModel = viewModel()
+    val members = remember { EventMemberRepository() }
+    val repository = remember { TaskRepository() }
     val crewId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
 
     var tasks by remember { mutableStateOf<List<Task>>(emptyList()) }
     var sessions by remember { mutableStateOf<List<Session>>(emptyList()) }
-    var organizerIds by remember { mutableStateOf<List<String>>(emptyList()) }
+    var staffEvents by remember { mutableStateOf<List<String>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var alert by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val now = currentTime()
-
-    fun loadTasks() {
-
-        if (organizerIds.isEmpty()) {
-            tasks = emptyList()
-            isLoading = false
-            return
-        }
-
-        taskViewModel.getTasksForOrganizers(
-            organizerIds,
-
-            onSuccess = { loaded ->
-
-                tasks = loaded
-
-                isLoading = false
-            },
-
-            onFailure = {
-
-                errorMessage =
-                    it.message ?: "Could not load tasks."
-
-                isLoading = false
-            }
-        )
-    }
 
     fun timeOf(task: Task): String {
         val session = sessions.find { it.id == task.sessionId } ?: return ""
@@ -114,39 +89,27 @@ fun MyTasksPage() {
         taskViewModel.setDone(
             task.id,
             done,
-            onSuccess = {
-                tasks = tasks.map {
-                    if (it.id == task.id) it.copy(done = done) else it
-                }
-            },
+            onSuccess = {},
             onFailure = { errorMessage = it.message }
         )
     }
 
-    LaunchedEffect(crewId) {
+    DisposableEffect(crewId) {
+        val listener = members.listenMine(crewId, { roster ->
+            staffEvents = roster.filter { it.role == UserRole.CREW || it.role == UserRole.ORGANIZER }.map { it.eventId }
+            tasks = tasks.filter { it.eventId in staffEvents }
+            isLoading = false
+        }, { errorMessage = it.message; isLoading = false })
+        onDispose { listener.remove() }
+    }
 
-        organizationViewModel.getMembershipsForCrew(
-
-            crewId,
-
-            onSuccess = {
-
-                organizerIds =
-                    it.map { member ->
-                        member.organizerId
-                    }
-
-                loadTasks()
-            },
-
-            onFailure = {
-
-                errorMessage =
-                    it.message ?: "Could not load team memberships."
-
-                isLoading = false
-            }
-        )
+    DisposableEffect(staffEvents, crewId) {
+        val listeners = staffEvents.map { id ->
+            repository.listenAssigned(id, crewId, { changed ->
+                tasks = tasks.filter { it.eventId != id } + changed
+            }, { errorMessage = it.message })
+        }
+        onDispose { listeners.forEach { it.remove() } }
     }
 
     LaunchedEffect(tasks, sessions) {

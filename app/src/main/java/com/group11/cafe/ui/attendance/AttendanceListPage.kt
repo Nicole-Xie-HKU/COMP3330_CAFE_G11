@@ -38,9 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.group11.cafe.data.model.AttendanceRecord
-import com.group11.cafe.data.model.Signup
+import com.group11.cafe.data.model.EventMember
 import com.group11.cafe.viewmodel.AttendanceViewModel
-import com.group11.cafe.viewmodel.SignupViewModel
+import com.group11.cafe.data.repository.EventMemberRepository
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -50,11 +50,11 @@ fun AttendanceListPage(
     sessionId: String
 ) {
     val attendanceViewModel: AttendanceViewModel = viewModel()
-    val signupViewModel: SignupViewModel = viewModel()
+    val members = remember { EventMemberRepository() }
     var records by remember { mutableStateOf<List<AttendanceRecord>>(emptyList()) }
-    var signups by remember { mutableStateOf<List<Signup>>(emptyList()) }
+    var participants by remember { mutableStateOf<List<EventMember>>(emptyList()) }
     var attendanceReady by remember { mutableStateOf(false) }
-    var signupsReady by remember { mutableStateOf(false) }
+    var rosterReady by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(eventId, sessionId) {
@@ -70,27 +70,27 @@ fun AttendanceListPage(
                 attendanceReady = true
             }
         )
-        val signupListener = signupViewModel.listenForEvent(
-            eventId,
-            onChange = {
-                signups = it
-                signupsReady = true
+        val rosterListener = members.listenRoster(
+            eventId, participantsOnly = true,
+            changed = {
+                participants = it
+                rosterReady = true
             },
-            onFailure = {
-                errorMessage = it.message ?: "Could not load signups."
-                signupsReady = true
+            failed = {
+                errorMessage = it.message ?: "Could not load participants."
+                rosterReady = true
             }
         )
 
         onDispose {
             attendanceListener.remove()
-            signupListener.remove()
+            rosterListener.remove()
         }
     }
 
     val checkedIn = records.sortedBy { it.participantName }
     val checkedInIds = records.map { it.participantId }.toSet()
-    val notCheckedIn = signups.filter { it.userId !in checkedInIds }
+    val notCheckedIn = participants.filter { it.userId !in checkedInIds }
 
     var showMissing by remember { mutableStateOf(true) }
 
@@ -101,7 +101,7 @@ fun AttendanceListPage(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (!attendanceReady || !signupsReady) {
+        if (!attendanceReady || !rosterReady) {
             CircularProgressIndicator()
         } else {
             if (errorMessage != null) {
@@ -112,10 +112,10 @@ fun AttendanceListPage(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ProgressRing(records.size, signups.size, 104.dp)
+                ProgressRing(participants.size - notCheckedIn.size, participants.size, 104.dp)
                 Column(Modifier.padding(start = 16.dp)) {
                     Text("Checked in", style = MaterialTheme.typography.headlineSmall)
-                    Text("${records.size} of ${signups.size} checked in", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${participants.size - notCheckedIn.size} of ${participants.size} participants checked in", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -130,10 +130,10 @@ fun AttendanceListPage(
 
             if (showMissing) {
                 if (notCheckedIn.isEmpty()) {
-                    EmptyState(Icons.Outlined.Celebration, "Everyone who saved a place has checked in.")
+                    EmptyState(Icons.Outlined.Celebration, "Every participant has checked in.")
                 } else {
-                    notCheckedIn.forEachIndexed { index, signup ->
-                        PersonRow(signup.participantName, "Not checked in", Modifier.enterUp(index))
+                    notCheckedIn.forEachIndexed { index, participant ->
+                        PersonRow(participant.name, "Not checked in", Modifier.enterUp(index))
                     }
                 }
             } else {

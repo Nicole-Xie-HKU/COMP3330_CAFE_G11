@@ -65,18 +65,17 @@ fun AttendanceScannerPage(
         }
     }
 
-    fun checkIn(user: User) {
+    fun checkIn(uid: String) {
         attendanceViewModel.checkIn(
             eventId = eventId,
             sessionId = sessionId,
-            participantId = user.id,
-            participantName = user.name,
+            participantId = uid,
             checkedInBy = FirebaseAuth.getInstance().currentUser?.uid.orEmpty(),
-            onSuccess = { isNewCheckIn ->
+            onSuccess = { name, isNewCheckIn ->
                 if (isNewCheckIn) {
-                    finish("${user.name} checked in.", true)
+                    finish("$name checked in.", true)
                 } else {
-                    finish("${user.name} is already checked in.", false)
+                    finish("$name is already checked in.", false)
                 }
             },
             onFailure = {
@@ -91,14 +90,10 @@ fun AttendanceScannerPage(
         if (identity == null) {
             finish("This is not a CAFE QR code.", false)
         } else if (identity.isGuest) {
-            finish("Guests must register before checking in.", false)
+            finish("Not registered for this event", false)
         } else {
             message = "Checking in..."
-            attendanceViewModel.getParticipant(
-                identity.id,
-                onSuccess = { checkIn(it) },
-                onFailure = { finish(it.message ?: "Participant not found.", false) }
-            )
+            checkIn(identity.id)
         }
     }
 

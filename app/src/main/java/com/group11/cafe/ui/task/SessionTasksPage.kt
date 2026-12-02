@@ -40,10 +40,12 @@ import com.google.firebase.auth.FirebaseAuth
 import com.group11.cafe.data.model.Event
 import com.group11.cafe.data.model.Session
 import com.group11.cafe.data.model.Task
-import com.group11.cafe.data.model.User
+import com.group11.cafe.data.model.EventMember
+import com.group11.cafe.data.model.UserRole
+import androidx.compose.runtime.DisposableEffect
 import com.group11.cafe.utils.TimeUtils
 import com.group11.cafe.viewmodel.EventViewModel
-import com.group11.cafe.viewmodel.OrganizationViewModel
+import com.group11.cafe.data.repository.EventMemberRepository
 import com.group11.cafe.viewmodel.SessionViewModel
 import com.group11.cafe.viewmodel.TaskViewModel
 import java.util.UUID
@@ -55,19 +57,19 @@ fun SessionTasksPage(
 ) {
     val sessionViewModel: SessionViewModel = viewModel()
     val eventViewModel: EventViewModel = viewModel()
-    val organizationViewModel: OrganizationViewModel = viewModel()
+    val members = remember { EventMemberRepository() }
     val taskViewModel: TaskViewModel = viewModel()
     val userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
 
     var session by remember { mutableStateOf(Session()) }
     var event by remember { mutableStateOf(Event()) }
     var tasks by remember { mutableStateOf<List<Task>>(emptyList()) }
-    var crew by remember { mutableStateOf<List<User>>(emptyList()) }
+    var crew by remember { mutableStateOf<List<EventMember>>(emptyList()) }
     var message by remember { mutableStateOf<String?>(null) }
 
     var title by remember { mutableStateOf("") }
     var minutesBefore by remember { mutableStateOf("") }
-    var selectedCrew by remember { mutableStateOf<User?>(null) }
+    var selectedCrew by remember { mutableStateOf<EventMember?>(null) }
 
     fun showError(exception: Exception) {
         message = exception.message ?: "Something went wrong."
@@ -75,7 +77,7 @@ fun SessionTasksPage(
 
     fun loadTasks() {
         taskViewModel.getTasksForSession(
-            sessionId,
+            session.eventId, sessionId,
             onSuccess = { tasks = it.sortedBy { task -> task.offsetMinutes } },
             onFailure = { showError(it) }
         )
@@ -107,7 +109,7 @@ fun SessionTasksPage(
             eventName = event.name,
             eventDate = event.date,
             sessionId = sessionId,
-            crewId = member.id,
+            crewId = member.userId,
             crewName = member.name,
             title = title.trim(),
             offsetMinutes = -minutes
@@ -126,12 +128,11 @@ fun SessionTasksPage(
     }
 
     LaunchedEffect(sessionId) {
-        loadTasks()
-
         sessionViewModel.getSessionById(
             sessionId,
             onSuccess = { loaded ->
                 session = loaded
+                loadTasks()
                 eventViewModel.getEventById(
                     loaded.eventId,
                     onSuccess = { event = it },
@@ -141,12 +142,15 @@ fun SessionTasksPage(
             onFailure = { showError(it) }
         )
 
-        if (canEdit) {
-            organizationViewModel.getCrewMembers(
-                userId,
-                onSuccess = { crew = it },
-                onFailure = { showError(it) }
-            )
+    }
+
+    if (canEdit && session.eventId.isNotEmpty()) {
+        DisposableEffect(session.eventId) {
+            val listener = members.listenRoster(session.eventId, false, { roster ->
+                crew = roster.filter { it.role == UserRole.CREW || it.role == UserRole.ORGANIZER }
+                selectedCrew = crew.find { it.userId == selectedCrew?.userId }
+            }, ::showError)
+            onDispose { listener.remove() }
         }
     }
 
