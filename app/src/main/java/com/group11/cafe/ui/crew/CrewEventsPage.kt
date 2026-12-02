@@ -1,5 +1,7 @@
 package com.group11.cafe.ui.crew
 
+import androidx.compose.material.icons.outlined.Groups
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,8 +67,7 @@ fun CrewEventsPage(
             text = "Events",
             style = MaterialTheme.typography.headlineMedium
         )
-
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         if (isLoading) {
             CircularProgressIndicator()
@@ -76,7 +77,11 @@ fun CrewEventsPage(
                 color = MaterialTheme.colorScheme.error
             )
         } else if (events.isEmpty()) {
-            Text("No events yet. Join an organizer on the Team tab.")
+            com.group11.cafe.ui.components.EmptyState(
+                androidx.compose.material.icons.Icons.Outlined.Groups,
+                "No events yet",
+                "Join an organizer on the Team tab."
+            )
         } else {
             EventListScreen(
                 events = events,

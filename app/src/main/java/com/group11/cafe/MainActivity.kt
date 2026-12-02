@@ -1,5 +1,9 @@
 package com.group11.cafe
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import com.group11.cafe.ui.theme.ThemeMode
+import com.group11.cafe.utils.Prefs
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,8 +24,15 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
 
+        ThemeMode.mode = Prefs.themeMode(this)
+
         setContent {
-            CAFETheme() {
+            val dark = when (ThemeMode.mode) {
+                "Light" -> false
+                "Dark" -> true
+                else -> isSystemInDarkTheme()
+            }
+            CAFETheme(darkTheme = dark) {
                 AppNavigation()
             }
         }
