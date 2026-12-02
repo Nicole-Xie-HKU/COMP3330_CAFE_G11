@@ -62,7 +62,7 @@ Mark each step ✅ or ❌. If ❌, write what you saw (a screenshot helps) in th
 3. Home → **New event**: Name `Board Game Night`, any description, date tomorrow → **Create Event**.
    ✅ Marcus is **Organizer** of Board Game Night.
    Home ✅ shows **both** events: Robotics with a Crew chip, Board Game Night with an Organizer chip.
-4. Board Game Night → **Members & codes**. ➜ **Write down the Board Game participant code.**
+4. Board Game Night → **Members & codes**. ➜ **Write down the Board Game participant code.** (Tip: on the New event screen, tap **Choose date**, tap a day, then **OK**; the date shows under the description.)
 5. **Log out.**
 
 ## Round 3: Priya joins as crew (Phone 1)
@@ -71,7 +71,7 @@ Mark each step ✅ or ❌. If ❌, write what you saw (a screenshot helps) in th
 
 ## Round 4: Sofia, a participant with an account (Phone 2)
 1. **Register** Sofia Chan.
-2. Bottom bar **Discover**. ✅ Both events are listed. Try the search box (type `robot`) ✅ the list filters. Try **Sort: Newest ▾** → **A-Z** ✅ the order changes.
+2. Bottom bar **Discover**. ✅ Both events are listed. Try the search box (type `robot`) ✅ the list filters. Try **Sort: Newest** chip → **A-Z** ✅ the order changes.
 3. Open **HKU Robotics Showcase**. ✅ A **Join** button (she isn't a member yet). Tap **Join**.
    ✅ The page now shows a **Participant** chip; tiles Schedule, Announcements, **Need help**; and **Leave event**.
 4. Home → **Join with code** → the **Board Game participant code** → **Join**. ✅ Participant in Board Game Night too.
@@ -81,7 +81,7 @@ Mark each step ✅ or ❌. If ❌, write what you saw (a screenshot helps) in th
 *If you only have two phones, do this after Round 7, with Sofia logged out of Phone 2.*
 1. Login screen → **Continue as Guest**. ✅ It asks for your display name: type `Leo` → **Save**.
 2. ✅ Home shows the pass, **Join with code** and **no** New event button. The bottom bar is only **Home** and **Settings**.
-3. **Join with code** → the Robotics **crew** code. ✅ Refused (guests can't be crew).
+3. **Join with code** → the Robotics **crew** code → **Join**. ✅ Refused with "Create an account to join as crew". Delete the code.
    Now the Robotics **participant** code → **Join**. ✅ Participant chip.
 4. Open the event → **Need help**. Where are you? `Lab 2 door`. What do you need? `Can't find the demo room` → **Send**.
    ✅ Your request shows "Waiting for crew".
@@ -92,16 +92,16 @@ Mark each step ✅ or ❌. If ❌, write what you saw (a screenshot helps) in th
    - Task `Set up registration desk`, **When ▾** → `30 min before start`, **Give it to ▾** → **Marcus Lee** → **Add task**.
    - Task `Print name badges`, `15 min before start`, **Priya Nair** → **Add task**.
    ✅ Both tasks appear with their computed times. The crew list holds **only** Marcus, Priya and Olivia (not Sofia or Leo).
-2. Back to Sessions → open **Doors open** → **Running late or early?**
-   - Tap **+5** four times. ✅ The amount reads **+20 min**.
-   - Try the quick chips, then set it back to +20.
-   - Switch the scope to **Whole day**. ✅ The preview lists Doors open, Robot demos and Judging with old time (struck through) → new time. ✅ **Lunch stays** (fixed).
-   - If it says "Overlaps with Lunch", lower the amount until the warning goes, e.g. +10.
-   - Tap **Move N sessions**. ✅ A beep, and "Schedule moved."
-3. Tap **Undo last shift**. ✅ The times go back. Then move again with **+10** so the schedule ends up late.
-4. Back to the Sessions timeline. ✅ The moved cards show **Late +10** chips, and the times roll as they change.
-5. Open **Doors open** → **Tasks**. ✅ The task times moved by +10 too (linked tasks follow).
-6. Event page → **Members & codes** → Marcus → **role menu ▾** → **Organizer**. ✅ Marcus is now listed as an organizer.
+2. **Preview only:** back to Sessions → open **Doors open** → tap the **Running late or early?** card.
+   - Tap **+** (Plus 5 minutes) four times. ✅ The amount reads **+20 min**.
+   - Try the quick chips (−15 / +10 / +15 / +30).
+   - Switch the scope between **From Doors open** and **Whole day**. ✅ The preview lists each session as old time → new time, ✅ "Lunch stays at …" (fixed), and ✅ "Overlaps with Lunch." in red with **no** Move button, because the fixed lunch is in the way. This is correct.
+3. **A real move:** go back to Sessions → open **Judging** (after lunch) → **Running late or early?** → **+30 min**.
+   ✅ The button reads **Move 1 sessions by +30 min**. Tap it. ✅ A beep, "Schedule moved.", and an **Undo last shift** button.
+   Tap **Undo last shift** ✅ it goes back, then do **+30** again so the schedule ends up late.
+4. Back to the Sessions timeline. ✅ Judging shows the new times and a **Late +30** chip.
+5. **Linked tasks follow:** add a task to **Judging** (Tasks → `Print score sheets`, `20 min before start`, Marcus), note its time, shift Judging **+15**, then reopen its Tasks. ✅ The task time moved +15 too.
+6. Event page → **Members & codes** → Marcus's **Crew ▾** → **Organizer**. ✅ Marcus is now listed as an organizer.
 7. **Log out.**
 
 ## Round 7: Marcus on shift: tasks, scanning, help (Phone 1 scans Phone 2)

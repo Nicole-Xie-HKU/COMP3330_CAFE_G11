@@ -41,6 +41,18 @@ npx -y firebase-tools emulators:exec --only auth,firestore --project demo-cafe-r
 ```
 Manual phone test script: `docs/TEST_PERSONAS.md` (six fake people, about 1 hour).
 
+**Already tested end to end** (app on an Android emulator against local Auth + Firestore emulators with these rules; data seeded through the rules):
+- crew Home with the On shift card (overdue task, open-help count);
+- My tasks tick and progress ring; claiming a help request;
+- crew session page (Scan / Attendance / Tasks, no shift);
+- organizer Members & codes, including promoting crew to organizer;
+- the shift picker (+5 steps, chips, Whole day, preview, fixed-session clash blocking, move, Late chip);
+- guests: crew code refused, participant code accepted, help page, participant schedule, session tiles, announcements, leave;
+- a stranger joining from Discover;
+- creating an event in the UI (codes + host line) and owner delete.
+
+No crashes. **Not tested:** the camera scan itself (the check-in rules are covered by the rules test), shake, calendar/share apps, dark mode on a real device.
+
 ## Where to look hardest
 - `firestore.rules` vs every query in `data/repository/*`. A query the rules can't prove safe is refused as a whole (e.g. listing `helpRequests` needs `eventId`, plus `requesterId` for participants). Run the emulator test after any change.
 - `navigation/AppNavigation.kt` `eventPage(...)` gate: which roles reach which screens, and what happens when a membership is removed while the screen is open.
