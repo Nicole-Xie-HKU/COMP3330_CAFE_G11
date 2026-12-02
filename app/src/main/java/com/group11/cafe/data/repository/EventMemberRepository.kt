@@ -73,7 +73,11 @@ class EventMemberRepository {
     }
 
     fun updateRole(member: EventMember, role: String, failed: (Exception) -> Unit) {
-        members.document("${member.eventId}_${member.userId}").update("role", role).addOnFailureListener(failed)
+        members.document("${member.eventId}_${member.userId}").update("role", role).addOnFailureListener {
+            // The rules only let people with an account be crew or organizers.
+            if (role != UserRole.PARTICIPANT) failed(Exception("Couldn't make ${member.name} $role. Guests need an account to be crew or an organizer."))
+            else failed(it)
+        }
     }
 
     fun updateTeam(member: EventMember, team: String, failed: (Exception) -> Unit) {
