@@ -20,4 +20,17 @@ object ShiftAmount {
             .filter { TimeUtils.toMinutes(it.startTime) != null }
             .minByOrNull { TimeUtils.toMinutes(it.startTime) ?: 0 }
     }
+
+    fun largestSafe(sessions: List<Session>, first: Session, minutes: Int): Int {
+        val before = ShiftUtils.sessionsToMove(sessions, first)
+        var step = minutes - minutes % 5
+        while (step != 0) {
+            val after = ShiftUtils.move(before, step)
+            if (!ShiftUtils.passesMidnight(before, step) && ShiftUtils.clashes(sessions, after).isEmpty()) {
+                return step
+            }
+            step -= if (step > 0) 5 else -5
+        }
+        return 0
+    }
 }

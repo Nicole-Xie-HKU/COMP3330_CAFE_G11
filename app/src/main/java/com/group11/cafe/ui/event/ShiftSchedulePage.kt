@@ -1,5 +1,7 @@
 package com.group11.cafe.ui.event
 
+import androidx.compose.material3.Switch
+
 import com.group11.cafe.utils.TimeUtils
 
 import androidx.compose.animation.AnimatedContent
@@ -75,6 +77,7 @@ fun ShiftSchedulePage(
     val sessionViewModel: SessionViewModel = viewModel()
     var sessions by remember { mutableStateOf<List<Session>>(emptyList()) }
     var startingSession by remember { mutableStateOf<Session?>(null) }
+    var moveFixed by remember { mutableStateOf(false) }
     var minutes by remember { mutableIntStateOf(0) }
     var scope by remember { mutableIntStateOf(0) }
     var oldSessions by remember { mutableStateOf<List<Session>>(emptyList()) }
@@ -197,18 +200,29 @@ fun ShiftSchedulePage(
                 }
             }
 
-            AnimatedContent(minutes, label = "preview") { amount ->
+            if (sessions.any { it.fixedTime }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Also move fixed sessions", style = MaterialTheme.typography.titleMedium)
+                        Text("For when a fixed slot has to slip too", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(checked = moveFixed, onCheckedChange = { moveFixed = it })
+                }
+            }
+
+            AnimatedContent(Pair(minutes, moveFixed), label = "preview") { (amount, fixedToo) ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (amount != 0) {
-                        val before = ShiftUtils.sessionsToMove(sessions, first)
+                        val pool = if (fixedToo) sessions.map { it.copy(fixedTime = false) } else sessions
+                        val before = ShiftUtils.sessionsToMove(pool, first)
                         val after = ShiftUtils.move(before, amount)
-                        val staying = ShiftUtils.fixedSessionsStaying(sessions, first)
+                        val staying = ShiftUtils.fixedSessionsStaying(pool, first)
                         if (before.isEmpty()) {
                             InfoCard(Icons.Outlined.Lock, "Nothing to move. These sessions are fixed.", false)
                         } else if (ShiftUtils.passesMidnight(before, amount)) {
                             InfoCard(Icons.Outlined.Warning, "A session would pass midnight.", true)
                         } else {
-                            val clashes = ShiftUtils.clashes(sessions, after)
+                            val clashes = ShiftUtils.clashes(pool, after)
                             SectionTitle("Preview")
                             after.forEach { moved ->
                                 val old = before.find { it.id == moved.id }
@@ -238,10 +252,26 @@ fun ShiftSchedulePage(
                             clashes.forEach {
                                 InfoCard(Icons.Outlined.Warning, "Overlaps with $it.", true)
                             }
+                            if (clashes.isNotEmpty()) {
+                                val safe = ShiftAmount.largestSafe(pool, first, amount)
+                                if (safe != 0) {
+                                    FilledTonalButton(onClick = { minutes = safe }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("Use the largest safe move: ${ShiftAmount.label(safe)}")
+                                    }
+                                } else {
+                                    Text(
+                                        "No safe move in this direction. Turn on \"Also move fixed sessions\" or pick a later session.",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                             if (clashes.isEmpty()) {
                                 PrimaryButton("Move ${after.size} " + (if (after.size == 1) "session" else "sessions") + " by ${ShiftAmount.label(amount)}", {
                                     Feedback.success(context)
-                                    save(after, "Schedule moved.", before)
+                                    fun keepFlags(list: List<Session>) = list.map { moved ->
+                                        moved.copy(fixedTime = sessions.find { it.id == moved.id }?.fixedTime ?: moved.fixedTime)
+                                    }
+                                    save(keepFlags(after), "Schedule moved.", keepFlags(before))
                                 })
                             }
                         }
