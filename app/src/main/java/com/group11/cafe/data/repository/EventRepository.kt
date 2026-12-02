@@ -30,7 +30,7 @@ class EventRepository {
             while (participantCode == crewCode) participantCode = EventCodes.generate()
 
             val batch = firestore.batch()
-            batch.set(firestore.collection("events").document(event.id), event)
+            batch.set(firestore.collection("events").document(event.id), event.copy(hostName = user.name))
             batch.set(firestore.collection("eventMembers").document("${event.id}_${user.id}"), member)
             val codes = firestore.collection("eventCodes")
             batch.set(codes.document(crewCode), mapOf("eventId" to event.id, "role" to UserRole.CREW))

@@ -1,5 +1,8 @@
 package com.group11.cafe.ui.event
 
+import com.group11.cafe.ui.components.EventActions
+import com.group11.cafe.ui.components.HostLine
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +43,8 @@ fun EventDetailsScreen(
     event: Event,
     role: String?,
     owner: Boolean,
+    onShare: () -> Unit,
+    onCalendar: () -> Unit,
     onJoin: () -> Unit,
     onLeave: () -> Unit,
     onMembers: () -> Unit,
@@ -74,7 +79,15 @@ fun EventDetailsScreen(
             }
         }
 
-        if (role != null) StatusChip(role, null, MaterialTheme.colorScheme.primary)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (event.hostName.isNotBlank()) {
+                Box(Modifier.weight(1f)) { HostLine(event.hostName) }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            if (role != null) StatusChip(role, null, MaterialTheme.colorScheme.primary)
+        }
+        EventActions(onShare, onCalendar)
 
         if (event.description.isNotBlank()) {
             var open by remember { mutableStateOf(false) }

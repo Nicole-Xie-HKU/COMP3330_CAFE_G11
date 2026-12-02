@@ -6,5 +6,6 @@ data class Event(
     val description: String = "",
     val date: String = "",
     val organizerId: String = "",
-    val createdAt: Long = 0
+    val createdAt: Long = 0,
+    val hostName: String = ""
 )

@@ -1,5 +1,13 @@
 package com.group11.cafe.navigation.routes
 
+import com.group11.cafe.utils.TimeUtils
+
+import com.group11.cafe.utils.EventIntents
+
+import com.group11.cafe.data.repository.SessionRepository
+
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -216,6 +224,14 @@ fun EventDetailsRoute(
     var event by remember { mutableStateOf<Event?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var received by remember { mutableStateOf(false) }
+    var sessions by remember { mutableStateOf<List<Session>>(emptyList()) }
+    val context = LocalContext.current
+
+    LaunchedEffect(eventId, member?.role) {
+        if (eventId != null && member != null) {
+            SessionRepository().getAllSessionsForEvent(eventId, { sessions = it }, {})
+        }
+    }
 
     DisposableEffect(eventId) {
         val listener = eventViewModel.listenToEvent(
@@ -249,6 +265,15 @@ fun EventDetailsRoute(
                 event = currentEvent,
                 role = member?.role,
                 owner = currentEvent.organizerId == FirebaseAuth.getInstance().currentUser?.uid,
+                onShare = {
+                    val first = sessions.minByOrNull { TimeUtils.toMinutes(it.startTime) ?: 0 }
+                    EventIntents.share(context, currentEvent, first?.startTime)
+                },
+                onCalendar = {
+                    val first = sessions.minByOrNull { TimeUtils.toMinutes(it.startTime) ?: 0 }
+                    val last = sessions.maxByOrNull { TimeUtils.toMinutes(it.endTime) ?: 0 }
+                    EventIntents.addToCalendar(context, currentEvent, first?.startTime, last?.endTime)
+                },
                 onJoin = {
                     UserRepository().getCurrentUser({ user ->
                         EventMemberRepository().join(eventId, user.name, UserRole.PARTICIPANT, "", {}, { errorMessage = it.message })
