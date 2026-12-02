@@ -1,5 +1,16 @@
 package com.group11.cafe.ui.task
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import com.group11.cafe.ui.components.ChoiceMenu
+import com.group11.cafe.ui.components.OverflowMenu
+import com.group11.cafe.ui.components.PrimaryButton
+import com.group11.cafe.ui.components.StatusChip
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -143,87 +154,87 @@ fun SessionTasksPage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(
-            text = "Tasks",
-            style = MaterialTheme.typography.headlineMedium
-        )
+        Text(session.title, style = MaterialTheme.typography.headlineMedium)
+        Text("Starts ${session.startTime}", color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        Text("${session.title}, starts ${session.startTime}")
-
-        Text("${tasks.count { it.done }} of ${tasks.size} done")
+        val done = tasks.count { it.done }
+        val progress by animateFloatAsState(if (tasks.isEmpty()) 0f else done.toFloat() / tasks.size, label = "progress")
+        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+        Text("$done of ${tasks.size} done", style = MaterialTheme.typography.labelLarge)
 
         if (message != null) {
             Text(message ?: "")
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
         tasks.forEach { task ->
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(task.title)
-                    Text("${TimeUtils.addMinutes(session.startTime, task.offsetMinutes.toLong())}, ${task.crewName}")
-                    Text(if (task.done) "Done" else "Not done")
-
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        TimeUtils.addMinutes(session.startTime, task.offsetMinutes.toLong()),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(task.title, style = MaterialTheme.typography.titleMedium)
+                        Text(task.crewName, style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (task.done) {
+                        StatusChip("Done", Icons.Outlined.CheckCircle, MaterialTheme.colorScheme.primary)
+                    }
                     if (canEdit) {
-                        Button(
-                            onClick = {
-                                taskViewModel.deleteTask(
-                                    task.id,
-                                    onSuccess = { loadTasks() },
-                                    onFailure = { showError(it) }
-                                )
-                            }
-                        ) {
-                            Text("Delete")
-                        }
+                        OverflowMenu(listOf("Delete task" to {
+                            taskViewModel.deleteTask(
+                                task.id,
+                                onSuccess = { loadTasks() },
+                                onFailure = { showError(it) }
+                            )
+                        }))
                     }
                 }
             }
         }
 
         if (canEdit) {
-            Spacer(modifier = Modifier.height(16.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Add a task", style = MaterialTheme.typography.titleLarge)
 
-            Text(
-                text = "Add Task",
-                style = MaterialTheme.typography.titleLarge
-            )
-
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                label = { Text("Task") }
-            )
-
-            OutlinedTextField(
-                value = minutesBefore,
-                onValueChange = { minutesBefore = it },
-                label = { Text("Minutes before start") }
-            )
-
-            if (crew.isEmpty()) {
-                Text("No crew members have joined yet.")
-            }
-
-            crew.forEach { member ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(
-                        selected = selectedCrew?.id == member.id,
-                        onClick = { selectedCrew = member }
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        label = { Text("Task") },
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    Text(member.name)
-                }
-            }
 
-            Button(onClick = { addTask() }) {
-                Text("Add Task")
+                    ChoiceMenu(
+                        if (minutesBefore.isBlank()) "When" else "$minutesBefore min before start",
+                        listOf(5, 10, 15, 20, 30, 45, 60, 90),
+                        { "$it min before start" },
+                        { minutesBefore = it.toString() }
+                    )
+
+                    if (crew.isEmpty()) {
+                        Text("No crew members have joined yet.")
+                    } else {
+                        ChoiceMenu(
+                            selectedCrew?.name ?: "Give it to",
+                            crew,
+                            { it.name },
+                            { selectedCrew = it }
+                        )
+                    }
+
+                    PrimaryButton("Add task", { addTask() })
+                }
             }
         }
     }
