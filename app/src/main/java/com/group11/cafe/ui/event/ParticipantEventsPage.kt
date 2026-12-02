@@ -1,6 +1,22 @@
 
 package com.group11.cafe.ui.event
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import com.group11.cafe.ui.components.EmptyState
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -98,33 +114,36 @@ fun ParticipantEventsPage(
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Search events") },
             placeholder = { Text("Enter an event name...") },
+            leadingIcon = { Icon(Icons.Outlined.Search, null) },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Outlined.Close, "Clear") }
+                }
+            },
+            shape = CircleShape,
             singleLine = true
         )
 
         Spacer(modifier = Modifier.height(12.dp))
 
         // Sorting options
-        Text(
-            text = "Sort by",
-            style = MaterialTheme.typography.titleSmall
-        )
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FilterChip(
-                selected = sortOption == "Newest",
-                onClick = { sortOption = "Newest" },
-                label = { Text("Newest") }
+        var sortOpen by remember { mutableStateOf(false) }
+        Box {
+            AssistChip(
+                onClick = { sortOpen = true },
+                label = { Text("Sort: $sortOption") },
+                leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Sort, null) },
+                trailingIcon = { Icon(Icons.Outlined.ArrowDropDown, null) }
             )
-
-            FilterChip(
-                selected = sortOption == "A-Z",
-                onClick = { sortOption = "A-Z" },
-                label = { Text("A-Z") }
-            )
+            DropdownMenu(sortOpen, { sortOpen = false }) {
+                listOf("Newest", "A-Z").forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option) },
+                        onClick = { sortOption = option; sortOpen = false }
+                    )
+                }
+            }
         }
-
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
@@ -149,13 +168,10 @@ fun ParticipantEventsPage(
 
         } else if (filteredEvents.isEmpty()) {
 
-            Text(
-                text = if (events.isEmpty()) {
-                    "No events are available yet."
-                } else {
-                    "No events match your search."
-                },
-                style = MaterialTheme.typography.bodyLarge
+            EmptyState(
+                Icons.Outlined.EventBusy,
+                if (events.isEmpty()) "No events are available yet." else "No events match your search.",
+                if (events.isEmpty()) "Check back soon." else "Try another word."
             )
 
         } else {
@@ -174,11 +190,11 @@ fun ParticipantEventsPage(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Button(
+            FilledTonalButton(
                 onClick = { loadPage() },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Load Next 10 Events")
+                Text("Load more events")
             }
         }
 

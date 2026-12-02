@@ -1,5 +1,27 @@
 package com.group11.cafe.ui.event
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.PanTool
+import androidx.compose.material.icons.outlined.ViewTimeline
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import com.group11.cafe.ui.components.ActionTile
+import com.group11.cafe.ui.components.EventCover
+import com.group11.cafe.ui.components.OverflowMenu
+import com.group11.cafe.ui.components.enterUp
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -27,63 +49,38 @@ fun EventDetailsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-
-        Text(
-            text = event.name,
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(
-            modifier = Modifier.height(16.dp)
-        )
-
-        Text(event.description)
-
-        if (event.date.isNotBlank()) {
-            Text("Date: ${event.date}")
-        }
-
-        Spacer(
-            modifier = Modifier.height(24.dp)
-        )
-
-        Button(
-            onClick = onViewSessionsClick
-        ) {
-            Text("Sessions")
-        }
-
-        Button(
-            onClick = onAnnouncementsClick
-        ) {
-            Text("Announcements")
-        }
-
-        Button(
-            onClick = onHelpClick
-        ) {
-            Text("Help Requests")
-        }
-
-        if (canEdit) {
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Button(onClick = onEditClick) {
-                Text("Edit Event")
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Button(onClick = { showDeleteDialog = true }) {
-                Text("Delete Event")
+        Box {
+            EventCover(event)
+            if (canEdit) {
+                Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                    CompositionLocalProvider(LocalContentColor provides Color.White) {
+                        OverflowMenu(listOf("Edit event" to onEditClick, "Delete event" to { showDeleteDialog = true }))
+                    }
+                }
             }
         }
+
+        if (event.description.isNotBlank()) {
+            var open by remember { mutableStateOf(false) }
+            Text(
+                event.description,
+                maxLines = if (open) Int.MAX_VALUE else 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.animateContentSize().clickable { open = !open }
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ActionTile("Sessions", Icons.Outlined.ViewTimeline, onViewSessionsClick, Modifier.weight(1f).enterUp(0))
+            ActionTile("Announcements", Icons.Outlined.Campaign, onAnnouncementsClick, Modifier.weight(1f).enterUp(1))
+        }
+        ActionTile("Help requests", Icons.Outlined.PanTool, onHelpClick, Modifier.fillMaxWidth().enterUp(2))
 
         if (errorMessage != null) {
-            Spacer(modifier = Modifier.height(16.dp))
-
             Text(
                 text = errorMessage,
                 color = MaterialTheme.colorScheme.error
