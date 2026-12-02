@@ -3,8 +3,7 @@ package com.group11.cafe.data.repository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.group11.cafe.data.model.User
-import com.group11.cafe.data.model.UserRole
-import java.util.UUID
+import com.group11.cafe.utils.ParticipantQrParser
 
 class AuthRepository {
 
@@ -16,7 +15,6 @@ class AuthRepository {
         name: String,
         email: String,
         password: String,
-        role: String,
         onSuccess: () -> Unit,
         onFailure: (Exception) -> Unit
     ) {
@@ -25,32 +23,15 @@ class AuthRepository {
             password
         )
             .addOnSuccessListener { result ->
-                val account = registeredAccount(
-                    uid = result.user?.uid,
-                    name = name,
-                    email = email,
-                    role = role,
-                    inviteCode = UUID
-                        .randomUUID()
-                        .toString()
-                        .replace("-", "")
-                        .take(6)
-                        .uppercase()
-                )
-
-                val user = account.user
-                if (user == null) {
-                    onFailure(
-                        account.error
-                            ?: Exception(COULD_NOT_CREATE_ACCOUNT)
-                    )
+                val account = result.user
+                val uid = account?.uid
+                if (uid == null) {
+                    onFailure(Exception("Could not create the account."))
                     return@addOnSuccessListener
                 }
-
-                firestore
-                    .collection("users")
-                    .document(user.id)
-                    .set(user)
+                firestore.collection("users").document(uid)
+                    .set(User(id = uid, name = name, email = account.email.orEmpty(),
+                        participantQrCode = ParticipantQrParser.pass(uid)))
                     .addOnSuccessListener {
                         onSuccess()
                     }
@@ -94,47 +75,4 @@ class AuthRepository {
                 onFailure(it)
             }
     }
-}
-
-private const val COULD_NOT_CREATE_ACCOUNT =
-    "Could not create the account."
-
-data class RegisteredAccount(
-    val user: User?,
-    val error: Exception?
-)
-
-fun registeredAccount(
-    uid: String?,
-    name: String,
-    email: String,
-    role: String,
-    inviteCode: String
-): RegisteredAccount {
-    if (uid == null) {
-        return RegisteredAccount(
-            user = null,
-            error = Exception(COULD_NOT_CREATE_ACCOUNT)
-        )
-    }
-
-    return RegisteredAccount(
-        user = User(
-            id = uid,
-            name = name,
-            email = email,
-            role = role,
-            inviteCode = if (role == UserRole.ORGANIZER) {
-                inviteCode
-            } else {
-                ""
-            },
-            participantQrCode = if (role == UserRole.PARTICIPANT) {
-                "CAFE-$uid"
-            } else {
-                ""
-            }
-        ),
-        error = null
-    )
 }

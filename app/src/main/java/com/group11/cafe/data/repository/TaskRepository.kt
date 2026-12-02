@@ -42,12 +42,14 @@ class TaskRepository {
     }
 
     fun getTasksForSession(
+        eventId: String,
         sessionId: String,
         onSuccess: (List<Task>) -> Unit,
         onFailure: (Exception) -> Unit
     ) {
         firestore
             .collection("tasks")
+            .whereEqualTo("eventId", eventId)
             .whereEqualTo("sessionId", sessionId)
             .get()
             .addOnSuccessListener { documents ->
@@ -57,6 +59,13 @@ class TaskRepository {
                 onFailure(it)
             }
     }
+
+    fun listenAssigned(eventId: String, uid: String, changed: (List<Task>) -> Unit, failed: (Exception) -> Unit) =
+        firestore.collection("tasks").whereEqualTo("eventId", eventId).whereEqualTo("crewId", uid)
+            .addSnapshotListener { docs, error ->
+                if (error != null) failed(error)
+                else if (docs != null) changed(docs.toObjects(Task::class.java))
+            }
 
     fun getTasksForCrew(
         crewId: String,

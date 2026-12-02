@@ -12,50 +12,6 @@ class UserRepository {
     private val firestore =
         FirebaseFirestore.getInstance()
 
-    fun getCurrentUserRole(
-        onResult: (String) -> Unit
-    ) {
-
-        val uid =
-            auth.currentUser?.uid ?: return
-
-        firestore
-            .collection("users")
-            .document(uid)
-            .get()
-            .addOnSuccessListener {
-
-                val role =
-                    it.getString("role")
-                        ?: "Participant"
-
-                onResult(role)
-            }
-    }
-
-    fun getUserById(
-        userId: String,
-        onSuccess: (User) -> Unit,
-        onFailure: (Exception) -> Unit
-    ) {
-        firestore
-            .collection("users")
-            .document(userId)
-            .get()
-            .addOnSuccessListener { document ->
-                val user = document.toObject(User::class.java)
-
-                if (user != null) {
-                    onSuccess(user)
-                } else {
-                    onFailure(Exception("Participant not found."))
-                }
-            }
-            .addOnFailureListener {
-                onFailure(it)
-            }
-    }
-
     fun getCurrentUser(
         onSuccess: (User) -> Unit,
         onFailure: (Exception) -> Unit

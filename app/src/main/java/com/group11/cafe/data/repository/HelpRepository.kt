@@ -56,12 +56,14 @@ class HelpRepository {
     fun listen(
         eventId: String,
         onChange: (List<HelpRequest>) -> Unit,
-        onFailure: (Exception) -> Unit
+        onFailure: (Exception) -> Unit,
+        requesterId: String? = null
     ): ListenerRegistration {
-        return firestore
+        val query = firestore
             .collection("helpRequests")
             .whereEqualTo("eventId", eventId)
-            .addSnapshotListener { documents, error ->
+        val visible = if (requesterId == null) query else query.whereEqualTo("requesterId", requesterId)
+        return visible.addSnapshotListener { documents, error ->
                 if (error != null) {
                     onFailure(error)
                 } else if (documents != null) {

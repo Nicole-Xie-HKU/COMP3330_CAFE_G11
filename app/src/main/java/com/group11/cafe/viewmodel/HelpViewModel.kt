@@ -20,9 +20,10 @@ class HelpViewModel : ViewModel() {
     fun listen(
         eventId: String,
         onChange: (List<HelpRequest>) -> Unit,
-        onFailure: (Exception) -> Unit
+        onFailure: (Exception) -> Unit,
+        requesterId: String? = null
     ): ListenerRegistration {
-        return repository.listen(eventId, onChange, onFailure)
+        return repository.listen(eventId, onChange, onFailure, requesterId)
     }
 
     fun claim(

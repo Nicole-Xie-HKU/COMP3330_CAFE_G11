@@ -8,6 +8,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.Warning
+import com.group11.cafe.ui.components.StatusChip
 import androidx.compose.material3.Icon
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -23,15 +25,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,52 +54,26 @@ import com.group11.cafe.utils.Feedback
 import com.group11.cafe.utils.TimeUtils
 import com.group11.cafe.viewmodel.SessionViewModel
 import com.group11.cafe.viewmodel.TaskViewModel
-import com.group11.cafe.viewmodel.OrganizationViewModel
-import com.group11.cafe.data.model.OrganizationMember
+import com.group11.cafe.data.repository.TaskRepository
+import com.group11.cafe.data.model.EventMember
+import com.group11.cafe.data.model.UserRole
 
 @Composable
-fun MyTasksPage() {
+fun MyTasksPage(memberships: List<EventMember>?) {
     val taskViewModel: TaskViewModel = viewModel()
     val sessionViewModel: SessionViewModel = viewModel()
-    val organizationViewModel: OrganizationViewModel = viewModel()
+    val repository = remember { TaskRepository() }
     val crewId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
 
     var tasks by remember { mutableStateOf<List<Task>>(emptyList()) }
     var sessions by remember { mutableStateOf<List<Session>>(emptyList()) }
-    var organizerIds by remember { mutableStateOf<List<String>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
+    val staffEvents = memberships.orEmpty().filter { UserRole.canWork(it.role) }.map { it.eventId }
+    var loading by remember(staffEvents) { mutableStateOf(staffEvents.toSet()) }
+    val isLoading = memberships == null || loading.isNotEmpty()
     var alert by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val now = currentTime()
-
-    fun loadTasks() {
-
-        if (organizerIds.isEmpty()) {
-            tasks = emptyList()
-            isLoading = false
-            return
-        }
-
-        taskViewModel.getTasksForOrganizers(
-            organizerIds,
-
-            onSuccess = { loaded ->
-
-                tasks = loaded
-
-                isLoading = false
-            },
-
-            onFailure = {
-
-                errorMessage =
-                    it.message ?: "Could not load tasks."
-
-                isLoading = false
-            }
-        )
-    }
 
     fun timeOf(task: Task): String {
         val session = sessions.find { it.id == task.sessionId } ?: return ""
@@ -112,39 +84,24 @@ fun MyTasksPage() {
         taskViewModel.setDone(
             task.id,
             done,
-            onSuccess = {
-                tasks = tasks.map {
-                    if (it.id == task.id) it.copy(done = done) else it
-                }
-            },
+            onSuccess = {},
             onFailure = { errorMessage = it.message }
         )
     }
 
-    LaunchedEffect(crewId) {
-
-        organizationViewModel.getMembershipsForCrew(
-
-            crewId,
-
-            onSuccess = {
-
-                organizerIds =
-                    it.map { member ->
-                        member.organizerId
-                    }
-
-                loadTasks()
-            },
-
-            onFailure = {
-
-                errorMessage =
-                    it.message ?: "Could not load team memberships."
-
-                isLoading = false
-            }
-        )
+    DisposableEffect(staffEvents, crewId) {
+        tasks = tasks.filter { it.eventId in staffEvents }
+        val listeners = staffEvents.map { id ->
+            repository.listenAssigned(id, crewId, { changed ->
+                tasks = tasks.filter { it.eventId != id } + changed
+                loading = loading - id
+            }, {
+                tasks = tasks.filter { it.eventId != id }
+                loading = loading - id
+                errorMessage = it.message
+            })
+        }
+        onDispose { listeners.forEach { it.remove() } }
     }
 
     LaunchedEffect(tasks, sessions) {
@@ -276,11 +233,16 @@ fun MyTasksPage() {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 if (!task.done) {
-                                    Text(
-                                        TimeUtils.timeLeft(task.eventDate, timeOf(task), now),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.secondary
-                                    )
+                                    val due = TimeUtils.toMillis(task.eventDate, timeOf(task))
+                                    if (due != null && due < now) {
+                                        StatusChip("Overdue", Icons.Outlined.Warning, MaterialTheme.colorScheme.error)
+                                    } else {
+                                        Text(
+                                            TimeUtils.timeLeft(task.eventDate, timeOf(task), now),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.secondary
+                                        )
+                                    }
                                 }
                             }
 

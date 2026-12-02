@@ -25,11 +25,12 @@ class TaskViewModel : ViewModel() {
     }
 
     fun getTasksForSession(
+        eventId: String,
         sessionId: String,
         onSuccess: (List<Task>) -> Unit,
         onFailure: (Exception) -> Unit
     ) {
-        repository.getTasksForSession(sessionId, onSuccess, onFailure)
+        repository.getTasksForSession(eventId, sessionId, onSuccess, onFailure)
     }
 
     fun getTasksForCrew(

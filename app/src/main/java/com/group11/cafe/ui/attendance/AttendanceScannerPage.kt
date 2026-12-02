@@ -30,13 +30,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.firebase.auth.FirebaseAuth
-import com.group11.cafe.data.model.User
 import com.group11.cafe.utils.Feedback
 import com.group11.cafe.utils.ParticipantQrParser
 import com.group11.cafe.viewmodel.AttendanceViewModel
@@ -65,18 +62,17 @@ fun AttendanceScannerPage(
         }
     }
 
-    fun checkIn(user: User) {
+    fun checkIn(uid: String) {
         attendanceViewModel.checkIn(
             eventId = eventId,
             sessionId = sessionId,
-            participantId = user.id,
-            participantName = user.name,
+            participantId = uid,
             checkedInBy = FirebaseAuth.getInstance().currentUser?.uid.orEmpty(),
-            onSuccess = { isNewCheckIn ->
+            onSuccess = { name, isNewCheckIn ->
                 if (isNewCheckIn) {
-                    finish("${user.name} checked in.", true)
+                    finish("$name checked in.", true)
                 } else {
-                    finish("${user.name} is already checked in.", false)
+                    finish("$name is already checked in.", false)
                 }
             },
             onFailure = {
@@ -86,19 +82,13 @@ fun AttendanceScannerPage(
     }
 
     fun onScan(qrValue: String) {
-        val identity = ParticipantQrParser.parse(qrValue)
+        val uid = ParticipantQrParser.userId(qrValue)
 
-        if (identity == null) {
+        if (uid == null) {
             finish("This is not a CAFE QR code.", false)
-        } else if (identity.isGuest) {
-            finish("Guests must register before checking in.", false)
         } else {
             message = "Checking in..."
-            attendanceViewModel.getParticipant(
-                identity.id,
-                onSuccess = { checkIn(it) },
-                onFailure = { finish(it.message ?: "Participant not found.", false) }
-            )
+            checkIn(uid)
         }
     }
 

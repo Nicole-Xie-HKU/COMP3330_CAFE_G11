@@ -14,10 +14,8 @@ import com.group11.cafe.ui.components.LateColor
 import com.group11.cafe.ui.components.StatusChip
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,7 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,27 +35,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.group11.cafe.data.model.HelpRequest
 import com.group11.cafe.utils.Feedback
-import com.group11.cafe.viewmodel.DashboardViewModel
 import com.group11.cafe.viewmodel.HelpViewModel
 
 @Composable
 fun HelpListPage(
-    eventId: String
+    eventId: String,
+    name: String,
+    onAsk: () -> Unit
 ) {
     val helpViewModel: HelpViewModel = viewModel()
-    val dashboardViewModel: DashboardViewModel = viewModel()
     val context = LocalContext.current
     var requests by remember { mutableStateOf<List<HelpRequest>>(emptyList()) }
     var hasLoaded by remember { mutableStateOf(false) }
-    var name by remember { mutableStateOf("Crew") }
     var message by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        dashboardViewModel.loadCurrentUser(
-            onSuccess = { name = it.name },
-            onFailure = { message = it.message }
-        )
-    }
 
     DisposableEffect(eventId) {
         val listener = helpViewModel.listen(
@@ -90,6 +79,7 @@ fun HelpListPage(
             .fillMaxSize()
             .padding(20.dp)
     ) {
+        FilledTonalButton(onAsk) { Text("Need help") }
         if (message != null) {
             Text(message ?: "", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 8.dp))
         }

@@ -3,27 +3,11 @@ package com.group11.cafe.viewmodel
 import androidx.lifecycle.ViewModel
 import com.google.firebase.firestore.ListenerRegistration
 import com.group11.cafe.data.model.AttendanceRecord
-import com.group11.cafe.data.model.User
 import com.group11.cafe.data.repository.AttendanceRepository
-import com.group11.cafe.data.repository.UserRepository
 
 class AttendanceViewModel : ViewModel() {
 
     private val repository = AttendanceRepository()
-    private val userRepository = UserRepository()
-
-    fun getParticipant(
-        participantId: String,
-        onSuccess: (User) -> Unit,
-        onFailure: (Exception) -> Unit
-    ) {
-        userRepository.getUserById(
-            participantId,
-            onSuccess,
-            onFailure
-        )
-    }
-
     fun listenForSession(
         eventId: String,
         sessionId: String,
@@ -56,16 +40,14 @@ class AttendanceViewModel : ViewModel() {
         eventId: String,
         sessionId: String,
         participantId: String,
-        participantName: String,
         checkedInBy: String,
-        onSuccess: (Boolean) -> Unit,
+        onSuccess: (String, Boolean) -> Unit,
         onFailure: (Exception) -> Unit
     ) {
         repository.checkIn(
             eventId,
             sessionId,
             participantId,
-            participantName,
             checkedInBy,
             onSuccess,
             onFailure
