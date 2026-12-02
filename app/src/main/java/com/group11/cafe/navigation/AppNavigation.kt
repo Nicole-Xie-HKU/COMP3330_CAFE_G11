@@ -143,13 +143,16 @@ fun AppNavigation() {
 
             composable(Screen.Dashboard.route) {
                 if (membershipError != null) Text(membershipError.orEmpty())
-                HomePage(memberships, { navController.navigate(Screen.EventDetails.createRoute(it)) },
+                else HomePage(memberships, { navController.navigate(Screen.EventDetails.createRoute(it)) },
                     { navController.navigate(Screen.CreateEvent.route) })
             }
             composable(Screen.Discover.route) {
                 if (user?.isAnonymous == false) ParticipantEventsPage { navController.navigate(Screen.EventDetails.createRoute(it.id)) }
             }
-            composable(Screen.MyTasks.route) { if (user?.isAnonymous == false) MyTasksPage() }
+            composable(Screen.MyTasks.route) {
+                if (membershipError != null) Text(membershipError.orEmpty())
+                else if (user?.isAnonymous == false) MyTasksPage(memberships)
+            }
             composable(Screen.Settings.route) { SettingsPage { logout(navController) } }
             composable(Screen.CreateEvent.route) { if (user?.isAnonymous == false) CreateEventRoute(navController) }
 
@@ -177,7 +180,9 @@ fun AppNavigation() {
             eventPage(Screen.Members, organizers) { event, _, _ -> MembersPage(event) }
             eventPage(Screen.Announcements, all) { event, _, member -> AnnouncementsRoute(event, member!!.role) }
             eventPage(Screen.AskHelp, all) { event, _, member -> AskHelpPage(event, member!!.name) }
-            eventPage(Screen.HelpList, staff) { event, _, member -> HelpListPage(event, member!!.name) }
+            eventPage(Screen.HelpList, staff) { event, _, member ->
+                HelpListPage(event, member!!.name) { navController.navigate(Screen.AskHelp.createRoute(event)) }
+            }
             eventPage(Screen.SessionList, all) { event, _, member ->
                 if (member!!.role == UserRole.PARTICIPANT) ParticipantScheduleRoute(navController, event)
                 else SessionListRoute(navController, event, member.role)

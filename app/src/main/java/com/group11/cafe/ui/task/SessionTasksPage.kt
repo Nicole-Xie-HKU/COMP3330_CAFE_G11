@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.google.firebase.auth.FirebaseAuth
 import com.group11.cafe.data.model.Event
 import com.group11.cafe.data.model.Session
 import com.group11.cafe.data.model.Task
@@ -55,7 +54,6 @@ fun SessionTasksPage(
     val eventViewModel: EventViewModel = viewModel()
     val members = remember { EventMemberRepository() }
     val taskViewModel: TaskViewModel = viewModel()
-    val userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
 
     var session by remember { mutableStateOf(Session()) }
     var event by remember { mutableStateOf(Event()) }
@@ -143,7 +141,7 @@ fun SessionTasksPage(
     if (canEdit && session.eventId.isNotEmpty()) {
         DisposableEffect(session.eventId) {
             val listener = members.listenRoster(session.eventId, false, { roster ->
-                crew = roster.filter { it.role == UserRole.CREW || it.role == UserRole.ORGANIZER }
+                crew = roster.filter { UserRole.canWork(it.role) }
                 selectedCrew = crew.find { it.userId == selectedCrew?.userId }
             }, ::showError)
             onDispose { listener.remove() }

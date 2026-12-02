@@ -95,8 +95,9 @@ fun EventDetailsScreen(
             }
             if (role != UserRole.PARTICIPANT) {
                 ActionTile("Help requests", Icons.Outlined.PanTool, onHelpClick, Modifier.fillMaxWidth())
+            } else {
+                ActionTile("Need help", Icons.Outlined.PanTool, onAsk, Modifier.fillMaxWidth())
             }
-            ActionTile("Need help", Icons.Outlined.PanTool, onAsk, Modifier.fillMaxWidth())
             if (role == UserRole.ORGANIZER) {
                 ActionTile("Members & codes", Icons.Outlined.Groups, onMembers, Modifier.fillMaxWidth())
             }

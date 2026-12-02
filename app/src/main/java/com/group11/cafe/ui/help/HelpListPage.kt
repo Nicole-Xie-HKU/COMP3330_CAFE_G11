@@ -40,7 +40,8 @@ import com.group11.cafe.viewmodel.HelpViewModel
 @Composable
 fun HelpListPage(
     eventId: String,
-    name: String
+    name: String,
+    onAsk: () -> Unit
 ) {
     val helpViewModel: HelpViewModel = viewModel()
     val context = LocalContext.current
@@ -78,6 +79,7 @@ fun HelpListPage(
             .fillMaxSize()
             .padding(20.dp)
     ) {
+        FilledTonalButton(onAsk) { Text("Need help") }
         if (message != null) {
             Text(message ?: "", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 8.dp))
         }

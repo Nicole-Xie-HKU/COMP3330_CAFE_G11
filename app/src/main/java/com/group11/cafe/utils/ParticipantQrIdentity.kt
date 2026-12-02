@@ -10,6 +10,14 @@ object ParticipantQrParser {
     private const val PARTICIPANT_PREFIX = "CAFE-"
     const val GUEST_QR_CODE = "CAFE-GUEST"
 
+    fun pass(uid: String) = PARTICIPANT_PREFIX + uid
+
+    fun userId(value: String): String? {
+        val text = value.trim()
+        if (!text.startsWith(PARTICIPANT_PREFIX)) return null
+        return text.removePrefix(PARTICIPANT_PREFIX).takeIf { it.isNotBlank() && '/' !in it }
+    }
+
     fun parse(value: String): ParticipantQrIdentity? {
         val trimmedValue = value.trim()
 
@@ -20,15 +28,7 @@ object ParticipantQrParser {
             )
         }
 
-        if (!trimmedValue.startsWith(PARTICIPANT_PREFIX)) {
-            return null
-        }
-
-        val id = trimmedValue.removePrefix(PARTICIPANT_PREFIX)
-
-        if (id.isBlank() || id.contains("/")) {
-            return null
-        }
+        val id = userId(trimmedValue) ?: return null
 
         return ParticipantQrIdentity(
             id = id,

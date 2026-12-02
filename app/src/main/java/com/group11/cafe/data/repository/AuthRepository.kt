@@ -3,6 +3,7 @@ package com.group11.cafe.data.repository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.group11.cafe.data.model.User
+import com.group11.cafe.utils.ParticipantQrParser
 import com.group11.cafe.data.model.UserRole
 
 class AuthRepository {
@@ -23,13 +24,15 @@ class AuthRepository {
             password
         )
             .addOnSuccessListener { result ->
-                val uid = result.user?.uid
+                val account = result.user
+                val uid = account?.uid
                 if (uid == null) {
                     onFailure(Exception(COULD_NOT_CREATE_ACCOUNT))
                     return@addOnSuccessListener
                 }
                 firestore.collection("users").document(uid)
-                    .set(mapOf("id" to uid, "name" to name, "email" to email, "participantQrCode" to "CAFE-$uid"))
+                    .set(mapOf("id" to uid, "name" to name, "email" to account.email,
+                        "participantQrCode" to ParticipantQrParser.pass(uid)))
                     .addOnSuccessListener {
                         onSuccess()
                     }

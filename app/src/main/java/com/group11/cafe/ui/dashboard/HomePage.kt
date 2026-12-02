@@ -17,6 +17,7 @@ import com.group11.cafe.data.repository.EventMemberRepository
 import com.group11.cafe.data.repository.EventRepository
 import com.group11.cafe.data.repository.UserRepository
 import com.group11.cafe.ui.components.*
+import com.group11.cafe.utils.ParticipantQrParser
 
 @Composable
 fun HomePage(memberships: List<EventMember>?, onEvent: (String) -> Unit, onCreate: () -> Unit) {
@@ -37,7 +38,7 @@ fun HomePage(memberships: List<EventMember>?, onEvent: (String) -> Unit, onCreat
 
     LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { DashboardHeader(name.ifBlank { "Welcome" }) }
-        item { ParticipantQrCard("CAFE-${user.uid}") }
+        item { ParticipantQrCard(ParticipantQrParser.pass(user.uid)) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!user.isAnonymous) FilledTonalButton(onCreate) { Text("New event") }

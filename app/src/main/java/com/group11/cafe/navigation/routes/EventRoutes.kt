@@ -303,4 +303,3 @@ fun AnnouncementsRoute(eventId: String?, currentUserRole: String) {
         canPost = currentUserRole == UserRole.ORGANIZER
     )
 }
-

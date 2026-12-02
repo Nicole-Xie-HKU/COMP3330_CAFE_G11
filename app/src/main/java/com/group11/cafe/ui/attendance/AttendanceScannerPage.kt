@@ -82,15 +82,13 @@ fun AttendanceScannerPage(
     }
 
     fun onScan(qrValue: String) {
-        val identity = ParticipantQrParser.parse(qrValue)
+        val uid = ParticipantQrParser.userId(qrValue)
 
-        if (identity == null) {
+        if (uid == null) {
             finish("This is not a CAFE QR code.", false)
-        } else if (identity.isGuest) {
-            finish("Not registered for this event", false)
         } else {
             message = "Checking in..."
-            checkIn(identity.id)
+            checkIn(uid)
         }
     }
 

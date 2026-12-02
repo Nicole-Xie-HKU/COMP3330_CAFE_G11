@@ -55,21 +55,21 @@ import com.group11.cafe.utils.TimeUtils
 import com.group11.cafe.viewmodel.SessionViewModel
 import com.group11.cafe.viewmodel.TaskViewModel
 import com.group11.cafe.data.repository.TaskRepository
-import com.group11.cafe.data.repository.EventMemberRepository
+import com.group11.cafe.data.model.EventMember
 import com.group11.cafe.data.model.UserRole
 
 @Composable
-fun MyTasksPage() {
+fun MyTasksPage(memberships: List<EventMember>?) {
     val taskViewModel: TaskViewModel = viewModel()
     val sessionViewModel: SessionViewModel = viewModel()
-    val members = remember { EventMemberRepository() }
     val repository = remember { TaskRepository() }
     val crewId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
 
     var tasks by remember { mutableStateOf<List<Task>>(emptyList()) }
     var sessions by remember { mutableStateOf<List<Session>>(emptyList()) }
-    var staffEvents by remember { mutableStateOf<List<String>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
+    val staffEvents = memberships.orEmpty().filter { UserRole.canWork(it.role) }.map { it.eventId }
+    var loading by remember(staffEvents) { mutableStateOf(staffEvents.toSet()) }
+    val isLoading = memberships == null || loading.isNotEmpty()
     var alert by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -89,20 +89,17 @@ fun MyTasksPage() {
         )
     }
 
-    DisposableEffect(crewId) {
-        val listener = members.listenMine(crewId, { roster ->
-            staffEvents = roster.filter { it.role == UserRole.CREW || it.role == UserRole.ORGANIZER }.map { it.eventId }
-            tasks = tasks.filter { it.eventId in staffEvents }
-            isLoading = false
-        }, { errorMessage = it.message; isLoading = false })
-        onDispose { listener.remove() }
-    }
-
     DisposableEffect(staffEvents, crewId) {
+        tasks = tasks.filter { it.eventId in staffEvents }
         val listeners = staffEvents.map { id ->
             repository.listenAssigned(id, crewId, { changed ->
                 tasks = tasks.filter { it.eventId != id } + changed
-            }, { errorMessage = it.message })
+                loading = loading - id
+            }, {
+                tasks = tasks.filter { it.eventId != id }
+                loading = loading - id
+                errorMessage = it.message
+            })
         }
         onDispose { listeners.forEach { it.remove() } }
     }

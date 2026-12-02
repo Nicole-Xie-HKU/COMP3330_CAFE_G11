@@ -7,4 +7,6 @@ object UserRole {
     const val CREW = "Crew"
 
     const val PARTICIPANT = "Participant"
+
+    fun canWork(role: String) = role == ORGANIZER || role == CREW
 }
