@@ -1,5 +1,7 @@
 package com.group11.cafe.ui.event
 
+import com.group11.cafe.utils.TimeUtils
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
@@ -217,13 +219,13 @@ fun ShiftSchedulePage(
                                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(moved.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                                         Text(
-                                            old?.startTime ?: "",
+                                            TimeUtils.clock(old?.startTime ?: ""),
                                             textDecoration = TextDecoration.LineThrough,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.padding(horizontal = 6.dp).size(16.dp))
                                         Text(
-                                            moved.startTime,
+                                            TimeUtils.clock(moved.startTime),
                                             style = MaterialTheme.typography.titleMedium,
                                             color = if (amount > 0) LateColor else EarlyColor
                                         )
@@ -231,7 +233,7 @@ fun ShiftSchedulePage(
                                 }
                             }
                             staying.forEach {
-                                StatusChip("${it.title} stays at ${it.startTime}", Icons.Outlined.Lock, MaterialTheme.colorScheme.onSurfaceVariant)
+                                StatusChip("${it.title} stays at ${TimeUtils.clock(it.startTime)}", Icons.Outlined.Lock, MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             clashes.forEach {
                                 InfoCard(Icons.Outlined.Warning, "Overlaps with $it.", true)

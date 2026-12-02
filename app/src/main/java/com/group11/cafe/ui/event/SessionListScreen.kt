@@ -68,8 +68,8 @@ fun SessionListScreen(
                     .alpha(if (past) 0.55f else 1f)
             ) {
                 Column(Modifier.width(56.dp).padding(top = 14.dp)) {
-                    RollingText(session.startTime, MaterialTheme.typography.titleMedium)
-                    RollingText(session.endTime, MaterialTheme.typography.bodySmall, palette.onSurfaceVariant)
+                    RollingText(TimeUtils.clock(session.startTime), MaterialTheme.typography.titleMedium)
+                    RollingText(TimeUtils.clock(session.endTime), MaterialTheme.typography.bodySmall, palette.onSurfaceVariant)
                 }
                 Canvas(Modifier.width(20.dp).fillMaxHeight()) {
                     val x = size.width / 2

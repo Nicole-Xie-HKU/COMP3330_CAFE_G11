@@ -7,6 +7,14 @@ import java.time.format.DateTimeFormatter
 
 object TimeUtils {
 
+    fun clock(time: String): String {
+        return try {
+            LocalTime.parse(time.trim(), formatter).format(DateTimeFormatter.ofPattern("HH:mm"))
+        } catch (e: Exception) {
+            time
+        }
+    }
+
     private val formatter =
         DateTimeFormatter.ofPattern("H:mm")
 
