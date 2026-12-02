@@ -1,0 +1,149 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function account() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    function eventPath(e) { return /databases/$(database)/documents/events/$(e); }
+    function memberPath(e, u) {
+      return /databases/$(database)/documents/eventMembers/$(e + '_' + u);
+    }
+    function member(e) {
+      return signedIn() && exists(eventPath(e)) && exists(memberPath(e, uid()));
+    }
+    function organizer(e) {
+      return account() && member(e) && get(memberPath(e, uid())).data.role == 'Organizer';
+    }
+    function staff(e) {
+      return account() && member(e) && get(memberPath(e, uid())).data.role in ['Organizer', 'Crew'];
+    }
+    function owner(e) { return account() && get(eventPath(e)).data.organizerId == uid(); }
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    match /users/{u} {
+      allow get: if signedIn() && uid() == u;
+      allow create, update: if account() && uid() == u && request.resource.data.id == u
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.participantQrCode == 'CAFE-' + u
+        && request.resource.data.keys().hasOnly(['id', 'name', 'email', 'participantQrCode']);
+    }
+
+    match /events/{e} {
+      allow get: if account() || member(e);
+      allow list: if account();
+      allow create: if account() && e.matches('[A-Za-z0-9-]+') && request.resource.data.id == e
+        && request.resource.data.organizerId == uid()
+        && getAfter(memberPath(e, uid())).data.role == 'Organizer';
+      allow update: if organizer(e) && changedOnly(['name', 'description', 'date']);
+      allow delete: if owner(e) && !existsAfter(memberPath(e, uid()));
+    }
+
+    match /eventCodes/{code} {
+      allow get: if signedIn();
+      allow list: if organizer(resource.data.eventId);
+      allow create: if account() && code.matches('[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}')
+        && request.resource.data.keys().hasOnly(['eventId', 'role'])
+        && request.resource.data.role in ['Crew', 'Participant']
+        && getAfter(memberPath(request.resource.data.eventId, uid())).data.role == 'Organizer';
+      allow delete: if owner(resource.data.eventId);
+    }
+
+    match /eventMembers/{id} {
+      function validMember(m) {
+        return id == m.eventId + '_' + m.userId && m.userId == uid()
+          && m.keys().hasOnly(['eventId', 'userId', 'role', 'teamName', 'name', 'code', 'joinedAt'])
+          && m.name is string && m.name.size() > 0 && m.teamName == '' && m.joinedAt is int;
+      }
+      function ownerJoin(m) {
+        return account() && m.role == 'Organizer' && m.code == '' && !exists(eventPath(m.eventId))
+          && getAfter(eventPath(m.eventId)).data.organizerId == uid();
+      }
+      function join(m) {
+        let code = /databases/$(database)/documents/eventCodes/$(m.code);
+        return exists(eventPath(m.eventId)) && (
+          (account() && m.role == 'Participant' && m.code == '') ||
+          (m.code.matches('[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}')
+            && (m.role == 'Participant' || (account() && m.role == 'Crew'))
+            && get(code).data.eventId == m.eventId && get(code).data.role == m.role)
+        );
+      }
+      allow get: if signedIn() && (id == id.split('_')[0] + '_' + uid() || staff(id.split('_')[0]));
+      allow list: if signedIn() && (resource.data.userId == uid() || organizer(resource.data.eventId)
+        || (resource.data.role == 'Participant' && staff(resource.data.eventId)));
+      allow create: if signedIn() && validMember(request.resource.data)
+        && (ownerJoin(request.resource.data) || join(request.resource.data));
+      allow update: if organizer(resource.data.eventId) && changedOnly(['role', 'teamName'])
+        && request.resource.data.teamName is string
+        && (resource.data.userId != get(eventPath(resource.data.eventId)).data.organizerId
+            || (resource.data.userId == uid() && changedOnly(['teamName'])))
+        && (request.resource.data.role == 'Participant' ||
+          (request.resource.data.role in ['Crew', 'Organizer']
+            && exists(/databases/$(database)/documents/users/$(resource.data.userId))));
+      allow delete: if signedIn() && (
+        (resource.data.userId != get(eventPath(resource.data.eventId)).data.organizerId
+          && (resource.data.userId == uid() || organizer(resource.data.eventId))) ||
+        (owner(resource.data.eventId) && !existsAfter(eventPath(resource.data.eventId)))
+      );
+    }
+
+    match /sessions/{id} {
+      allow read: if member(resource.data.eventId);
+      allow create: if organizer(request.resource.data.eventId) && request.resource.data.id == id;
+      allow update: if organizer(resource.data.eventId) && changedOnly(['title', 'location',
+        'startTime', 'endTime', 'fixedTime', 'movedMinutes']);
+      allow delete: if organizer(resource.data.eventId);
+    }
+    match /announcements/{id} {
+      allow read: if member(resource.data.eventId);
+      allow create: if organizer(request.resource.data.eventId) && request.resource.data.id == id;
+      allow update: if organizer(resource.data.eventId) && changedOnly(['text']);
+      allow delete: if organizer(resource.data.eventId);
+    }
+    match /tasks/{id} {
+      function validAssignment(t) {
+        return get(memberPath(t.eventId, t.crewId)).data.role in ['Organizer', 'Crew']
+          && get(/databases/$(database)/documents/sessions/$(t.sessionId)).data.eventId == t.eventId;
+      }
+      allow read: if staff(resource.data.eventId);
+      allow create: if organizer(request.resource.data.eventId) && request.resource.data.id == id
+        && validAssignment(request.resource.data);
+      allow update: if (organizer(resource.data.eventId) && resource.data.eventId == request.resource.data.eventId
+          && request.resource.data.id == id && validAssignment(request.resource.data))
+        || (staff(resource.data.eventId) && resource.data.crewId == uid()
+          && changedOnly(['done', 'completed']) && request.resource.data.done is bool
+          && request.resource.data.done == request.resource.data.completed);
+      allow delete: if organizer(resource.data.eventId);
+    }
+    match /attendance/{id} {
+      allow get: if staff(id.split('_')[0]);
+      allow list: if staff(resource.data.eventId);
+      allow create: if staff(request.resource.data.eventId) && validCheckIn(request.resource.data);
+      function validCheckIn(a) {
+        return id == a.eventId + '_' + a.sessionId + '_' + a.participantId && a.id == id
+          && a.checkedInBy == uid() && a.checkedInAt == request.time
+          && get(memberPath(a.eventId, a.participantId)).data.name == a.participantName
+          && get(/databases/$(database)/documents/sessions/$(a.sessionId)).data.eventId == a.eventId;
+      }
+      allow delete: if owner(resource.data.eventId);
+    }
+    match /helpRequests/{id} {
+      allow read: if staff(resource.data.eventId) ||
+        (member(resource.data.eventId) && resource.data.requesterId == uid());
+      allow create: if member(request.resource.data.eventId) && request.resource.data.id == id
+        && request.resource.data.requesterId == uid() && request.resource.data.status == 'open'
+        && request.resource.data.requesterName == get(memberPath(request.resource.data.eventId, uid())).data.name
+        && request.resource.data.crewName == '';
+      allow update: if staff(resource.data.eventId) && changedOnly(['status', 'crewName'])
+        && ((resource.data.status == 'open' && request.resource.data.status == 'claimed'
+              && request.resource.data.crewName == get(memberPath(resource.data.eventId, uid())).data.name)
+          || (resource.data.status == 'claimed' && request.resource.data.status == 'done'
+              && changedOnly(['status'])));
+      allow delete: if owner(resource.data.eventId);
+    }
+  }
+}
