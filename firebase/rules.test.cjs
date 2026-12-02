@@ -64,7 +64,7 @@ async function check(label, request, status = 200) {
 }
 
 function event(id, owner) {
-  return { id, name: id, description: "Test event", date: "2026-12-04", organizerId: owner.uid, createdAt: 1 };
+  return { id, name: id, description: "Test event", date: "2026-12-04", organizerId: owner.uid, createdAt: 1, hostName: owner.name };
 }
 function membership(e, u, role, code = "") {
   return { eventId: e, userId: u.uid, name: u.name, role, code, teamName: "", joinedAt: 1 };
@@ -152,6 +152,8 @@ async function main() {
   const claimed = { ...help, crewName: b.name, status: "claimed" };
   await check("crew claims help", put(b, "helpRequests/" + run, claimed));
   await check("crew finishes help", put(b, "helpRequests/" + run, { ...claimed, status: "done" }));
+  await check("crew lists all help for the event", query(b, "helpRequests", { eventId: e }));
+  await check("crew lists own tasks for the event", query(b, "tasks", { eventId: e, crewId: b.uid }));
 
   const promoted = { ...bMember, role: "Organizer", teamName: "Stage" };
   await check("A appoints another organizer", put(a, memberPath(e, b), promoted));
