@@ -156,7 +156,7 @@ fun SessionTasksPage(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(session.title, style = MaterialTheme.typography.headlineMedium)
-        Text("Starts ${session.startTime}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Starts ${TimeUtils.clock(session.startTime)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         val done = tasks.count { it.done }
         val progress by animateFloatAsState(if (tasks.isEmpty()) 0f else done.toFloat() / tasks.size, label = "progress")
