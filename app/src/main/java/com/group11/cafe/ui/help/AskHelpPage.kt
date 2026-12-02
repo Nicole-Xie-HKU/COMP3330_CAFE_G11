@@ -1,5 +1,18 @@
 package com.group11.cafe.ui.help
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import com.group11.cafe.ui.components.EmptyState
+import com.group11.cafe.ui.components.LateColor
+import com.group11.cafe.ui.components.StatusChip
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -96,55 +109,60 @@ fun AskHelpPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(
-            text = "Ask for Help",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        OutlinedTextField(
-            value = place,
-            onValueChange = { place = it },
-            label = { Text("Where are you?") }
-        )
-
-        OutlinedTextField(
-            value = note,
-            onValueChange = { note = it },
-            label = { Text("What do you need?") }
-        )
-
-        Button(onClick = { send() }) {
-            Text("Send")
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Crew will come to you", style = MaterialTheme.typography.titleLarge)
+                OutlinedTextField(
+                    value = place,
+                    onValueChange = { place = it },
+                    label = { Text("Where are you?") },
+                    leadingIcon = { Icon(Icons.Outlined.Place, null) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text("What do you need?") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(onClick = { send() }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.PanTool, null)
+                    Text("Send", modifier = Modifier.padding(start = 8.dp))
+                }
+            }
         }
-
         if (message != null) {
-            Text(message ?: "")
+            Text(message ?: "", color = MaterialTheme.colorScheme.primary)
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        LazyColumn {
-            items(requests) { request ->
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(requests, key = { it.id }) { request ->
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
+                    modifier = Modifier.fillMaxWidth().animateItem(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("${request.place} ${request.note}")
-
-                        when (request.status) {
-                            "open" -> Text("Waiting for crew")
-                            "claimed" -> Text("${request.crewName} is coming")
-                            else -> Text("Done")
-                        }
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(request.place, style = MaterialTheme.typography.titleMedium)
+                        Text(request.note)
+                        HelpStatus(request)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HelpStatus(request: com.group11.cafe.data.model.HelpRequest) {
+    when (request.status) {
+        "open" -> StatusChip("Waiting for crew", Icons.Outlined.PanTool, MaterialTheme.colorScheme.tertiary)
+        "claimed" -> StatusChip("${request.crewName} is coming", Icons.Outlined.DirectionsRun, LateColor)
+        else -> StatusChip("Done", Icons.Outlined.CheckCircle, MaterialTheme.colorScheme.primary)
     }
 }
