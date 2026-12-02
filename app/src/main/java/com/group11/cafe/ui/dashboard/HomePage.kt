@@ -53,7 +53,8 @@ fun HomePage(memberships: List<EventMember>?, onEvent: (String) -> Unit, onCreat
         else items(memberships.sortedByDescending { it.joinedAt }, key = { it.eventId }) { member ->
             var event by remember { mutableStateOf<Event?>(null) }
             DisposableEffect(member.eventId) {
-                val listener = events.listenToEvent(member.eventId, { event = it }, { error = it.message })
+                // A removed member's card can get "permission denied" just before it disappears, so ignore errors here.
+                val listener = events.listenToEvent(member.eventId, { event = it }, {})
                 onDispose { listener.remove() }
             }
             event?.let { current ->
