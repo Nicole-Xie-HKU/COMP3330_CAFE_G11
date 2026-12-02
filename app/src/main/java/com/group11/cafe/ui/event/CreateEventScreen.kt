@@ -1,5 +1,7 @@
 package com.group11.cafe.ui.event
 
+import androidx.compose.material3.OutlinedButton
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -97,7 +99,7 @@ fun CreateEventScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(
+        OutlinedButton(
             onClick = {
                 showDatePicker = true
             },
