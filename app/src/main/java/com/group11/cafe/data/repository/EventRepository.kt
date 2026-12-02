@@ -1,5 +1,7 @@
 package com.group11.cafe.data.repository
 
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -87,7 +89,7 @@ class EventRepository {
         onSuccess: () -> Unit,
         onFailure: (Exception) -> Unit
     ) {
-        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (uid == null) {
             onFailure(Exception("Please sign in again."))
             return
@@ -110,7 +112,7 @@ class EventRepository {
     private fun deleteChildren(collection: String, eventId: String, ownerId: String,
                                done: () -> Unit, failed: (Exception) -> Unit) {
         firestore.collection(collection).whereEqualTo("eventId", eventId).limit(100)
-            .get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener { page ->
+            .get(Source.SERVER).addOnSuccessListener { page ->
                 val children = page.filterNot { collection == "eventMembers" && it.id == ownerId }
                 if (children.isEmpty()) {
                     done()

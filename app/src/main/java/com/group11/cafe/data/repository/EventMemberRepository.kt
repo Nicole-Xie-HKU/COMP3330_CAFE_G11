@@ -62,7 +62,13 @@ class EventMemberRepository {
         val member = EventMember(eventId, user.uid, name.trim(), role, code = code, joinedAt = System.currentTimeMillis())
         val ref = members.document("${eventId}_${user.uid}")
         db.runTransaction { tx ->
-            if (!tx.get(ref).exists()) tx.set(ref, member)
+            val existing = tx.get(ref)
+            val existingRole = existing.getString("role")
+            if (!existing.exists()) {
+                tx.set(ref, member)
+            } else if (existingRole != role) {
+                throw IllegalStateException("You already belong to this event as $existingRole.")
+            }
         }.addOnSuccessListener { done() }.addOnFailureListener(failed)
     }
 

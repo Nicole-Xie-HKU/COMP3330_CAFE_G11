@@ -126,6 +126,7 @@ async function main() {
   await check("assign B", put(a, "tasks/" + tid, task));
   await check("cannot assign guest", put(a, "tasks/" + tid, { ...task, crewId: g.uid }), 403);
   await check("assigned tasks query", query(b, "tasks", { eventId: e, crewId: b.uid }));
+  await check("only the assignee ticks a task", put(a, "tasks/" + tid, { ...task, done: true, completed: true }), 403);
   await check("B ticks own task", put(b, "tasks/" + tid, { ...task, done: true, completed: true }));
   await check("crew cannot rename task", put(b, "tasks/" + tid, { ...task, title: "Changed" }), 403);
   await check("guest cannot list tasks", query(g, "tasks", { eventId: e }), 403);

@@ -113,7 +113,8 @@ service cloud.firestore {
       allow create: if organizer(request.resource.data.eventId) && request.resource.data.id == id
         && validAssignment(request.resource.data);
       allow update: if (organizer(resource.data.eventId) && resource.data.eventId == request.resource.data.eventId
-          && request.resource.data.id == id && validAssignment(request.resource.data))
+          && request.resource.data.id == id && validAssignment(request.resource.data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['done', 'completed']))
         || (staff(resource.data.eventId) && resource.data.crewId == uid()
           && changedOnly(['done', 'completed']) && request.resource.data.done is bool
           && request.resource.data.done == request.resource.data.completed);
