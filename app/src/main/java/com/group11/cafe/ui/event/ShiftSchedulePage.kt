@@ -15,7 +15,14 @@ import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import com.group11.cafe.ui.components.RollingText
+import com.group11.cafe.utils.ShiftAmount
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -67,6 +74,7 @@ fun ShiftSchedulePage(
     var sessions by remember { mutableStateOf<List<Session>>(emptyList()) }
     var startingSession by remember { mutableStateOf<Session?>(null) }
     var minutes by remember { mutableIntStateOf(0) }
+    var scope by remember { mutableIntStateOf(0) }
     var oldSessions by remember { mutableStateOf<List<Session>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -125,33 +133,74 @@ fun ShiftSchedulePage(
         if (isLoading) {
             CircularProgressIndicator()
         } else if (start != null) {
-            Text("From ${start.title} onwards", style = MaterialTheme.typography.titleLarge)
+            val wholeDay = scope == 1
+            val first = if (wholeDay) ShiftAmount.earliest(sessions) ?: start else start
             Text(
-                "Pick how far to move this and every later session. Fixed sessions stay put.",
+                if (wholeDay) "Whole day" else "From ${start.title} onwards",
+                style = MaterialTheme.typography.titleLarge
+            )
+            Text(
+                "Pick how far to move the sessions. Fixed sessions stay put.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            val amounts = listOf(-15, 15, 30)
+            val scopes = listOf("From ${start.title}", "Whole day")
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                amounts.forEachIndexed { index, value ->
+                scopes.forEachIndexed { index, label ->
                     SegmentedButton(
+                        selected = scope == index,
+                        onClick = { scope = index },
+                        shape = SegmentedButtonDefaults.itemShape(index, scopes.size)
+                    ) {
+                        Text(label, maxLines = 1)
+                    }
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledTonalIconButton(onClick = {
+                    minutes = ShiftAmount.clamp(minutes - 5)
+                    message = null
+                }) {
+                    Icon(Icons.Outlined.Remove, "Minus 5 minutes")
+                }
+                RollingText(
+                    ShiftAmount.label(minutes),
+                    MaterialTheme.typography.displaySmall,
+                    if (minutes > 0) LateColor else if (minutes < 0) EarlyColor else MaterialTheme.colorScheme.onSurface
+                )
+                FilledTonalIconButton(onClick = {
+                    minutes = ShiftAmount.clamp(minutes + 5)
+                    message = null
+                }) {
+                    Icon(Icons.Outlined.Add, "Plus 5 minutes")
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(-15, 10, 15, 30, 60).forEach { value ->
+                    FilterChip(
                         selected = minutes == value,
                         onClick = {
                             minutes = value
                             message = null
                         },
-                        shape = SegmentedButtonDefaults.itemShape(index, amounts.size)
-                    ) {
-                        Text(if (value > 0) "+$value min" else "$value min")
-                    }
+                        label = { Text(ShiftAmount.label(value)) }
+                    )
                 }
             }
 
             AnimatedContent(minutes, label = "preview") { amount ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (amount != 0) {
-                        val before = ShiftUtils.sessionsToMove(sessions, start)
+                        val before = ShiftUtils.sessionsToMove(sessions, first)
                         val after = ShiftUtils.move(before, amount)
-                        val staying = ShiftUtils.fixedSessionsStaying(sessions, start)
+                        val staying = ShiftUtils.fixedSessionsStaying(sessions, first)
                         if (before.isEmpty()) {
                             InfoCard(Icons.Outlined.Lock, "Nothing to move. These sessions are fixed.", false)
                         } else if (ShiftUtils.passesMidnight(before, amount)) {
@@ -188,7 +237,7 @@ fun ShiftSchedulePage(
                                 InfoCard(Icons.Outlined.Warning, "Overlaps with $it.", true)
                             }
                             if (clashes.isEmpty()) {
-                                PrimaryButton("Move ${after.size} sessions", {
+                                PrimaryButton("Move ${after.size} sessions by ${ShiftAmount.label(amount)}", {
                                     Feedback.success(context)
                                     save(after, "Schedule moved.", before)
                                 })
