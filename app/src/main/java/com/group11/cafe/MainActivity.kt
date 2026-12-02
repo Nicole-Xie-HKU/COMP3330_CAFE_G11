@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            CAFETheme(dynamicColor = false) {
+            CAFETheme() {
                 AppNavigation()
             }
         }
