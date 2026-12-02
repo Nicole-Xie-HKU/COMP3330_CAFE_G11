@@ -39,6 +39,7 @@ fun HomePage(memberships: List<EventMember>?, onEvent: (String) -> Unit, onCreat
     LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { DashboardHeader(name.ifBlank { "Welcome" }) }
         item { ParticipantQrCard(ParticipantQrParser.pass(user.uid)) }
+        if (!memberships.isNullOrEmpty()) item { CrewNowCard(user.uid, memberships) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!user.isAnonymous) FilledTonalButton(onCreate) { Text("New event") }
