@@ -80,12 +80,18 @@ fun MyTasksPage(memberships: List<EventMember>?) {
         return TimeUtils.addMinutes(session.startTime, task.offsetMinutes.toLong())
     }
 
+    var ticked by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+
     fun setDone(task: Task, done: Boolean) {
+        ticked = ticked + (task.id to done)
         taskViewModel.setDone(
             task.id,
             done,
             onSuccess = {},
-            onFailure = { errorMessage = it.message }
+            onFailure = {
+                ticked = ticked - task.id
+                errorMessage = it.message
+            }
         )
     }
 
@@ -177,7 +183,7 @@ fun MyTasksPage(memberships: List<EventMember>?) {
             val sortedTasks = tasks
                 .filter { task -> sessions.any { it.id == task.sessionId } }
                 .sortedBy { TimeUtils.toMillis(it.eventDate, timeOf(it)) }
-            val doneCount = sortedTasks.count { it.done }
+            val doneCount = sortedTasks.count { ticked[it.id] ?: it.done }
 
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 16.dp)) {
                 ProgressRing(doneCount, sortedTasks.size)
@@ -189,22 +195,26 @@ fun MyTasksPage(memberships: List<EventMember>?) {
 
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(sortedTasks, key = { it.id }) { task ->
+                    val isDone = ticked[task.id] ?: task.done
+                    LaunchedEffect(task.done) {
+                        if (ticked[task.id] == task.done) ticked = ticked - task.id
+                    }
                     val session = sessions.find { it.id == task.sessionId }
                     val haptics = LocalHapticFeedback.current
                     val textColor by animateColorAsState(
-                        if (task.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                        if (isDone) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                         label = "done"
                     )
 
                     PressableCard(
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            setDone(task, !task.done)
+                            setDone(task, !isDone)
                         },
                         modifier = Modifier.fillMaxWidth().animateItem()
                     ) {
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Crossfade(task.done, label = "tick") { done ->
+                            Crossfade(isDone, label = "tick") { done ->
                                 Icon(
                                     if (done) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
                                     contentDescription = if (done) "Done" else "Not done",
@@ -218,7 +228,7 @@ fun MyTasksPage(memberships: List<EventMember>?) {
                                     task.title,
                                     style = MaterialTheme.typography.titleMedium,
                                     color = textColor,
-                                    textDecoration = if (task.done) TextDecoration.LineThrough else null
+                                    textDecoration = if (isDone) TextDecoration.LineThrough else null
                                 )
                                 if (session != null) {
                                     Text(
@@ -232,7 +242,7 @@ fun MyTasksPage(memberships: List<EventMember>?) {
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                if (!task.done) {
+                                if (!isDone) {
                                     val due = TimeUtils.toMillis(task.eventDate, timeOf(task))
                                     if (due != null && due < now) {
                                         StatusChip("Overdue", Icons.Outlined.Warning, MaterialTheme.colorScheme.error)

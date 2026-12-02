@@ -1,5 +1,7 @@
 package com.group11.cafe.ui.event
 
+import com.group11.cafe.utils.TimeUtils
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
@@ -106,7 +108,7 @@ fun ParticipantSessionPage(
             Spacer(modifier = Modifier.height(16.dp))
 
             RollingText(
-                "${current.startTime} – ${current.endTime}",
+                "${TimeUtils.clock(current.startTime)} – ${TimeUtils.clock(current.endTime)}",
                 MaterialTheme.typography.headlineSmall,
                 MaterialTheme.colorScheme.primary
             )

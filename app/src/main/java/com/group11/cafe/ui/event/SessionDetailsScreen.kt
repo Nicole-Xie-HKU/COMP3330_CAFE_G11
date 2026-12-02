@@ -1,5 +1,7 @@
 package com.group11.cafe.ui.event
 
+import com.group11.cafe.utils.TimeUtils
+
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Schedule
@@ -41,7 +43,7 @@ fun SessionDetailsScreen(
                 Text(session.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
                 if (canEdit) OverflowMenu(listOf("Edit session" to onEditClick, "Delete session" to { deleting = true }))
             }
-            RollingText("${session.startTime} – ${session.endTime}", MaterialTheme.typography.headlineSmall, MaterialTheme.colorScheme.primary)
+            RollingText("${TimeUtils.clock(session.startTime)} – ${TimeUtils.clock(session.endTime)}", MaterialTheme.typography.headlineSmall, MaterialTheme.colorScheme.primary)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
                 Icon(Icons.Outlined.Place, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(session.location, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
