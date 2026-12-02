@@ -4,7 +4,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.group11.cafe.data.model.User
 import com.group11.cafe.data.model.UserRole
-import java.util.UUID
 
 class AuthRepository {
 
@@ -16,7 +15,6 @@ class AuthRepository {
         name: String,
         email: String,
         password: String,
-        role: String,
         onSuccess: () -> Unit,
         onFailure: (Exception) -> Unit
     ) {
@@ -25,32 +23,13 @@ class AuthRepository {
             password
         )
             .addOnSuccessListener { result ->
-                val account = registeredAccount(
-                    uid = result.user?.uid,
-                    name = name,
-                    email = email,
-                    role = role,
-                    inviteCode = UUID
-                        .randomUUID()
-                        .toString()
-                        .replace("-", "")
-                        .take(6)
-                        .uppercase()
-                )
-
-                val user = account.user
-                if (user == null) {
-                    onFailure(
-                        account.error
-                            ?: Exception(COULD_NOT_CREATE_ACCOUNT)
-                    )
+                val uid = result.user?.uid
+                if (uid == null) {
+                    onFailure(Exception(COULD_NOT_CREATE_ACCOUNT))
                     return@addOnSuccessListener
                 }
-
-                firestore
-                    .collection("users")
-                    .document(user.id)
-                    .set(user)
+                firestore.collection("users").document(uid)
+                    .set(mapOf("id" to uid, "name" to name, "email" to email, "participantQrCode" to "CAFE-$uid"))
                     .addOnSuccessListener {
                         onSuccess()
                     }

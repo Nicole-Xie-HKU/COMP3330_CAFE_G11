@@ -11,7 +11,6 @@ class RegisterViewModel : ViewModel() {
         name: String,
         email: String,
         password: String,
-        role: String,
         onSuccess: () -> Unit,
         onFailure: (Exception) -> Unit
     ) {
@@ -20,7 +19,6 @@ class RegisterViewModel : ViewModel() {
             name,
             email,
             password,
-            role,
             onSuccess,
             onFailure
         )

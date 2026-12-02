@@ -54,7 +54,7 @@ fun LoginRoute(navController: NavHostController) {
             loginViewModel.loginAsGuest(
                 onSuccess = {
                     isLoading = false
-                    navController.navigate(Screen.ParticipantDashboard.route) {
+                    navController.navigate(Screen.Dashboard.route) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
                 },
@@ -79,7 +79,7 @@ fun RegisterRoute(navController: NavHostController) {
     RegisterScreen(
         isLoading = isLoading,
         errorMessage = errorMessage,
-        onRegisterClick = { name, email, password, role ->
+        onRegisterClick = { name, email, password ->
             if (name.isBlank() || email.isBlank() || password.isBlank()) {
                 errorMessage = "Enter your name, email and password."
                 return@RegisterScreen
@@ -92,7 +92,6 @@ fun RegisterRoute(navController: NavHostController) {
                 name.trim(),
                 email.trim(),
                 password,
-                role,
                 onSuccess = {
                     isLoading = false
                     navController.navigate(Screen.Dashboard.route) {
