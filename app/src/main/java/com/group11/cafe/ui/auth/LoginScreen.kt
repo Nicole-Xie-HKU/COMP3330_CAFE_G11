@@ -1,6 +1,8 @@
 package com.group11.cafe.ui.auth
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,7 +32,7 @@ fun LoginScreen(
 
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxSize().verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -39,12 +41,12 @@ fun LoginScreen(
         )
 
         Text(
-            text = "☕ CAFE",
+            text = "CAFE",
             style = MaterialTheme.typography.displaySmall
         )
 
         Text(
-            text = "Cool App For Events",
+            text = "One live timeline for every event",
             style = MaterialTheme.typography.bodyLarge
         )
 
@@ -53,7 +55,7 @@ fun LoginScreen(
         )
 
         Text(
-            text = "CAFE Login",
+            text = "Welcome back",
             style = MaterialTheme.typography.headlineMedium
         )
 

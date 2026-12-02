@@ -24,9 +24,7 @@ fun RegisterScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
-    var role by remember {
-        mutableStateOf("Participant")
-    }
+    val role = "Participant"
 
     Column(
         modifier = Modifier
@@ -65,32 +63,6 @@ fun RegisterScreen(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-
-        Text("Role")
-
-        Row {
-
-            listOf(
-                "Organizer",
-                "Crew",
-                "Participant"
-            ).forEach { currentRole ->
-
-                FilterChip(
-                    selected = role == currentRole,
-                    onClick = {
-                        role = currentRole
-                    },
-                    label = {
-                        Text(currentRole)
-                    }
-                )
-
-                Spacer(
-                    modifier = Modifier.width(8.dp)
-                )
-            }
-        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
