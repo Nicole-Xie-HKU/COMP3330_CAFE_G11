@@ -45,6 +45,8 @@ fun AskHelpPage(
     var note by remember { mutableStateOf("") }
     var requests by remember { mutableStateOf<List<HelpRequest>>(emptyList()) }
     var message by remember { mutableStateOf<String?>(null) }
+    // The last request sent from this screen, so a double tap doesn't send it twice.
+    var lastSent by remember { mutableStateOf("") }
 
     DisposableEffect(eventId) {
         val listener = helpViewModel.listen(
@@ -68,6 +70,12 @@ fun AskHelpPage(
             message = "Enter where you are."
             return
         }
+        val request = place.trim() + "|" + note.trim()
+        if (request == lastSent) {
+            message = "Already sent. Crew will come to you."
+            return
+        }
+        lastSent = request
 
         helpViewModel.send(
             HelpRequest(
@@ -80,10 +88,14 @@ fun AskHelpPage(
                 createdAt = System.currentTimeMillis()
             ),
             onSuccess = {
+                lastSent = ""
                 note = ""
                 message = "Help is on the way."
             },
-            onFailure = { message = it.message ?: "Could not send." }
+            onFailure = {
+                lastSent = ""
+                message = it.message ?: "Could not send."
+            }
         )
     }
 
