@@ -3,6 +3,20 @@ package com.group11.cafe.ui.dashboard
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ConfirmationNumber
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.ui.Alignment
+import com.group11.cafe.ui.components.EmptyState
+import com.group11.cafe.ui.components.PressableCard
+import com.group11.cafe.ui.components.SectionTitle
+import com.group11.cafe.ui.components.StatusChip
+import com.group11.cafe.ui.components.enterUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -78,33 +92,45 @@ fun ParticipantDashboard(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(
-                horizontal = 20.dp,
-                vertical = 12.dp
-            )
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        DashboardHeader(fallbackRole = "Participant")
 
-        DashboardHeader(
-            fallbackRole = "Participant"
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
         if (isGuest) {
-            Text("Create a participant account to get a check-in pass.")
-            Spacer(modifier = Modifier.height(16.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            ) {
+                Text(
+                    "Browsing as a guest. Create a participant account to get a check-in pass and save events.",
+                    modifier = Modifier.padding(16.dp),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
         } else if (!isLoadingQr) {
             ParticipantQrCard(qrCode = qrCode)
-            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        if (lastEventId.isNotBlank()) {
+            PressableCard(onClick = { onLastEventClick(lastEventId) }, modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.History, null, tint = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "Continue: ${Prefs.lastEventName(context)}",
+                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Icon(Icons.AutoMirrored.Outlined.ArrowForward, null)
+                }
+            }
         }
 
         if (!isGuest) {
-            Text(
-                text = "My events",
-                style = MaterialTheme.typography.titleLarge
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
+            SectionTitle("My events")
 
             if (!signupsLoaded) {
                 CircularProgressIndicator()
@@ -114,27 +140,23 @@ fun ParticipantDashboard(
                     color = MaterialTheme.colorScheme.error
                 )
             } else if (signups.isEmpty()) {
-                Text("You have not saved an event yet.")
+                EmptyState(Icons.Outlined.EventAvailable, "No saved events yet", "Open the Events tab and tap I'm going.")
             } else {
-                signups.forEach { signup ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onLastEventClick(signup.eventId) }
-                            .padding(vertical = 8.dp)
+                signups.forEachIndexed { index, signup ->
+                    PressableCard(
+                        onClick = { onLastEventClick(signup.eventId) },
+                        modifier = Modifier.fillMaxWidth().enterUp(index)
                     ) {
-                        Text(signup.eventName)
-                        Text(signup.eventDate)
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.ConfirmationNumber, null, tint = MaterialTheme.colorScheme.secondary)
+                            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                Text(signup.eventName, style = MaterialTheme.typography.titleMedium)
+                                Text(signup.eventDate, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            StatusChip("Going", Icons.Outlined.CheckCircle, MaterialTheme.colorScheme.primary)
+                        }
                     }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-
-        if (lastEventId.isNotBlank()) {
-            Button(onClick = { onLastEventClick(lastEventId) }) {
-                Text("Open ${Prefs.lastEventName(context)}")
             }
         }
     }
