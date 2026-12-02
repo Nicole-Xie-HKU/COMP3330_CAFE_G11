@@ -64,4 +64,14 @@ class TimeUtilsTest {
         assertFalse(TimeUtils.isNow("2026-11-30", "10:00", "10:30", now))
         assertFalse(TimeUtils.isNow("2026-12-01", "9:30", "10:00", now))
     }
+
+    @Test
+    fun isBeforeToday_onlyMatchesEarlierDays() {
+        val noon = TimeUtils.toMillis("2026-12-04", "12:00")!!
+
+        assertTrue(TimeUtils.isBeforeToday("2026-12-03", noon))
+        assertFalse(TimeUtils.isBeforeToday("2026-12-04", noon))
+        assertFalse(TimeUtils.isBeforeToday("2026-12-05", noon))
+        assertFalse(TimeUtils.isBeforeToday("not a date", noon))
+    }
 }

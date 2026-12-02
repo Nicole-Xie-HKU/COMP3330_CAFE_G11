@@ -64,6 +64,16 @@ object TimeUtils {
         }
     }
 
+    // True when the date is a day before the day of "now" (so old tasks can be skipped).
+    fun isBeforeToday(date: String, now: Long): Boolean {
+        return try {
+            val today = java.time.Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate()
+            LocalDate.parse(date.trim()).isBefore(today)
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     fun timeLeft(date: String, time: String, now: Long): String {
         val target = toMillis(date, time) ?: return ""
         val minutes = (target - now) / 60000

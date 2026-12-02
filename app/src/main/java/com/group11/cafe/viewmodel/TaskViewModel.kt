@@ -16,14 +16,6 @@ class TaskViewModel : ViewModel() {
         repository.createTask(task, onSuccess, onFailure)
     }
 
-    fun getTasksForOrganizer(
-        organizerId: String,
-        onSuccess: (List<Task>) -> Unit,
-        onFailure: (Exception) -> Unit
-    ) {
-        repository.getTasksForOrganizer(organizerId, onSuccess, onFailure)
-    }
-
     fun getTasksForSession(
         eventId: String,
         sessionId: String,
@@ -31,23 +23,6 @@ class TaskViewModel : ViewModel() {
         onFailure: (Exception) -> Unit
     ) {
         repository.getTasksForSession(eventId, sessionId, onSuccess, onFailure)
-    }
-
-    fun getTasksForCrew(
-        crewId: String,
-        onSuccess: (List<Task>) -> Unit,
-        onFailure: (Exception) -> Unit
-    ) {
-        repository.getTasksForCrew(crewId, onSuccess, onFailure)
-    }
-
-    fun setTaskCompleted(
-        taskId: String,
-        completed: Boolean,
-        onSuccess: () -> Unit,
-        onFailure: (Exception) -> Unit
-    ) {
-        repository.setTaskCompleted(taskId, completed, onSuccess, onFailure)
     }
 
     fun setDone(
@@ -67,16 +42,4 @@ class TaskViewModel : ViewModel() {
         repository.deleteTask(taskId, onSuccess, onFailure)
     }
 
-    fun getTasksForOrganizers(
-        organizerIds: List<String>,
-        onSuccess: (List<Task>) -> Unit,
-        onFailure: (Exception) -> Unit
-    ) {
-
-        repository.getTasksForOrganizers(
-            organizerIds,
-            onSuccess,
-            onFailure
-        )
-    }
 }

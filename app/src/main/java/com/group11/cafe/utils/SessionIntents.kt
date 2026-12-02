@@ -69,7 +69,7 @@ object SessionIntents {
         intent.type = "text/plain"
         intent.putExtra(
             Intent.EXTRA_TEXT,
-            "${session.title}, ${session.startTime} - ${session.endTime} at ${session.location}"
+            "${session.title}, ${TimeUtils.clock(session.startTime)} - ${TimeUtils.clock(session.endTime)} at ${session.location}"
         )
         open(context, Intent.createChooser(intent, "Share session"))
     }

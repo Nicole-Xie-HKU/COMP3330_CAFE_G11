@@ -95,8 +95,7 @@ class EventRepository {
             return
         }
         val ownerId = "${eventId}_$uid"
-        val collections = listOf("eventCodes", "sessions", "tasks", "announcements", "helpRequests", "attendance", "eventMembers")
-        val steps = collections.map { collection ->
+        val steps = EventDeleteSteps.names.map { collection ->
             { done: () -> Unit, failed: (Exception) -> Unit ->
                 deleteChildren(collection, eventId, ownerId, done, failed)
             }

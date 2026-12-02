@@ -9,13 +9,13 @@ class EventDeleteStepsTest {
     fun names_areTheDeleteOrder() {
         assertEquals(
             listOf(
+                "eventCodes",
                 "sessions",
                 "tasks",
                 "announcements",
                 "helpRequests",
                 "attendance",
-                "signups",
-                "event"
+                "eventMembers"
             ),
             EventDeleteSteps.names
         )

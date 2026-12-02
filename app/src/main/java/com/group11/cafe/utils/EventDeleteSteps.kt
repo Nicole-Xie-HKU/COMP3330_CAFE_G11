@@ -2,14 +2,15 @@ package com.group11.cafe.utils
 
 object EventDeleteSteps {
 
+    // Collections cleared (by eventId) before the event itself is deleted.
     val names = listOf(
+        "eventCodes",
         "sessions",
         "tasks",
         "announcements",
         "helpRequests",
         "attendance",
-        "signups",
-        "event"
+        "eventMembers"
     )
 
     fun run(
