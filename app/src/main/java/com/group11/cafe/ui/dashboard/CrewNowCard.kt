@@ -63,10 +63,11 @@ fun CrewNowCard(uid: String, memberships: List<EventMember>) {
         return TimeUtils.addMinutes(session.startTime, task.offsetMinutes.toLong())
     }
 
-    val next = tasks.values.flatten()
-        .filter { !it.done && timeOf(it) != null }
+    // Only use events where this person is still crew, and skip tasks from past days.
+    val next = tasks.filterKeys { it in staffEvents }.values.flatten()
+        .filter { !it.done && timeOf(it) != null && !TimeUtils.isBeforeToday(it.eventDate, now) }
         .minByOrNull { TimeUtils.toMillis(it.eventDate, timeOf(it) ?: "") ?: Long.MAX_VALUE }
-    val openHelp = help.values.flatten().count { it.status == "open" }
+    val openHelp = help.filterKeys { it in staffEvents }.values.flatten().count { it.status == "open" }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
