@@ -8,6 +8,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.Warning
+import com.group11.cafe.ui.components.StatusChip
 import androidx.compose.material3.Icon
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -276,11 +278,16 @@ fun MyTasksPage() {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 if (!task.done) {
-                                    Text(
-                                        TimeUtils.timeLeft(task.eventDate, timeOf(task), now),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.secondary
-                                    )
+                                    val due = TimeUtils.toMillis(task.eventDate, timeOf(task))
+                                    if (due != null && due < now) {
+                                        StatusChip("Overdue", Icons.Outlined.Warning, MaterialTheme.colorScheme.error)
+                                    } else {
+                                        Text(
+                                            TimeUtils.timeLeft(task.eventDate, timeOf(task), now),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.secondary
+                                        )
+                                    }
                                 }
                             }
 
