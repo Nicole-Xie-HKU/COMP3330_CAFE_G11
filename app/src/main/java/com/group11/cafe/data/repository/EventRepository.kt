@@ -5,6 +5,9 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.group11.cafe.data.model.Event
+import com.group11.cafe.data.model.EventMember
+import com.group11.cafe.data.model.UserRole
+import com.group11.cafe.utils.EventCodes
 
 class EventRepository {
 
@@ -17,16 +20,20 @@ class EventRepository {
         onFailure: (Exception) -> Unit
     ) {
 
-        firestore
-            .collection("events")
-            .document(event.id)
-            .set(event)
-            .addOnSuccessListener {
-                onSuccess()
-            }
-            .addOnFailureListener {
-                onFailure(it)
-            }
+        UserRepository().getCurrentUser({ user ->
+            val member = EventMember(event.id, user.id, user.name, UserRole.ORGANIZER, joinedAt = event.createdAt)
+            val crewCode = EventCodes.generate()
+            var participantCode = EventCodes.generate()
+            while (participantCode == crewCode) participantCode = EventCodes.generate()
+
+            val batch = firestore.batch()
+            batch.set(firestore.collection("events").document(event.id), event)
+            batch.set(firestore.collection("eventMembers").document("${event.id}_${user.id}"), member)
+            val codes = firestore.collection("eventCodes")
+            batch.set(codes.document(crewCode), mapOf("eventId" to event.id, "role" to UserRole.CREW))
+            batch.set(codes.document(participantCode), mapOf("eventId" to event.id, "role" to UserRole.PARTICIPANT))
+            batch.commit().addOnSuccessListener { onSuccess() }.addOnFailureListener(onFailure)
+        }, onFailure)
     }
 
     fun getEventsForOrganizer(
