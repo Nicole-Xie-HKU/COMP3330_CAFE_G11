@@ -182,7 +182,7 @@ fun EditEventRoute(navController: NavHostController, eventId: String?) {
         )
     } else {
         CreateEventScreen(
-            screenTitle = "Edit Event",
+            screenTitle = "Update the details",
             buttonText = "Save Changes",
             initialName = currentEvent.name,
             initialDescription = currentEvent.description,

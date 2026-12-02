@@ -237,7 +237,7 @@ fun ShiftSchedulePage(
                                 InfoCard(Icons.Outlined.Warning, "Overlaps with $it.", true)
                             }
                             if (clashes.isEmpty()) {
-                                PrimaryButton("Move ${after.size} sessions by ${ShiftAmount.label(amount)}", {
+                                PrimaryButton("Move ${after.size} " + (if (after.size == 1) "session" else "sessions") + " by ${ShiftAmount.label(amount)}", {
                                     Feedback.success(context)
                                     save(after, "Schedule moved.", before)
                                 })

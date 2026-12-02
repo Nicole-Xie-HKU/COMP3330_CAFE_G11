@@ -181,7 +181,7 @@ fun AppNavigation() {
             eventPage(Screen.Announcements, all) { event, _, member -> AnnouncementsRoute(event, member!!.role) }
             eventPage(Screen.AskHelp, all) { event, _, member -> AskHelpPage(event, member!!.name) }
             eventPage(Screen.HelpList, staff) { event, _, member ->
-                HelpListPage(event, member!!.name) { navController.navigate(Screen.AskHelp.createRoute(event)) }
+                HelpListPage(event, member!!.name)
             }
             eventPage(Screen.SessionList, all) { event, _, member ->
                 if (member!!.role == UserRole.PARTICIPANT) ParticipantScheduleRoute(navController, event)

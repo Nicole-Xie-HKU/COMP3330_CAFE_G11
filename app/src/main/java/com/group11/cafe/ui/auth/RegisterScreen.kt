@@ -29,7 +29,7 @@ fun RegisterScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        PageTitle("Create account", "One account, one live timeline.")
+        PageTitle("Join CAFE", "One account for every event you run, crew or attend.")
 
         OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name") },
             leadingIcon = { Icon(Icons.Outlined.Person, null) }, singleLine = true)

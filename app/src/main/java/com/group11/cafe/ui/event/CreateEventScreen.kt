@@ -31,7 +31,7 @@ import java.time.format.DateTimeFormatter
 
 @Composable
 fun CreateEventScreen(
-    screenTitle: String = "Create Event",
+    screenTitle: String = "Plan your event",
     buttonText: String = "Create Event",
     initialName: String = "",
     initialDescription: String = "",
