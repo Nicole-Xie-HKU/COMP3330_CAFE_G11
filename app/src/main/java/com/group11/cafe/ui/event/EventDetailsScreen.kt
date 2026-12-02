@@ -32,11 +32,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.group11.cafe.data.model.Event
+import com.group11.cafe.data.model.UserRole
+import com.group11.cafe.ui.components.StatusChip
+import androidx.compose.material.icons.outlined.Groups
 
 @Composable
 fun EventDetailsScreen(
     event: Event,
-    canEdit: Boolean,
+    role: String?,
+    owner: Boolean,
+    onJoin: () -> Unit,
+    onLeave: () -> Unit,
+    onMembers: () -> Unit,
+    onAsk: () -> Unit,
     errorMessage: String? = null,
     onAnnouncementsClick: () -> Unit,
     onHelpClick: () -> Unit,
@@ -55,14 +63,19 @@ fun EventDetailsScreen(
     ) {
         Box {
             EventCover(event)
-            if (canEdit) {
+            if (role == UserRole.ORGANIZER) {
                 Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
                     CompositionLocalProvider(LocalContentColor provides Color.White) {
-                        OverflowMenu(listOf("Edit event" to onEditClick, "Delete event" to { showDeleteDialog = true }))
+                        OverflowMenu(buildList {
+                            add("Edit" to onEditClick)
+                            if (owner) add("Delete" to { showDeleteDialog = true })
+                        })
                     }
                 }
             }
         }
+
+        if (role != null) StatusChip(role, null, MaterialTheme.colorScheme.primary)
 
         if (event.description.isNotBlank()) {
             var open by remember { mutableStateOf(false) }
@@ -74,11 +87,22 @@ fun EventDetailsScreen(
             )
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ActionTile("Sessions", Icons.Outlined.ViewTimeline, onViewSessionsClick, Modifier.weight(1f).enterUp(0))
-            ActionTile("Announcements", Icons.Outlined.Campaign, onAnnouncementsClick, Modifier.weight(1f).enterUp(1))
+        if (role == null) {
+            Button(onJoin) { Text("Join") }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ActionTile("Schedule", Icons.Outlined.ViewTimeline, onViewSessionsClick, Modifier.weight(1f))
+                ActionTile("Announcements", Icons.Outlined.Campaign, onAnnouncementsClick, Modifier.weight(1f))
+            }
+            if (role != UserRole.PARTICIPANT) {
+                ActionTile("Help requests", Icons.Outlined.PanTool, onHelpClick, Modifier.fillMaxWidth())
+            }
+            ActionTile("Need help", Icons.Outlined.PanTool, onAsk, Modifier.fillMaxWidth())
+            if (role == UserRole.ORGANIZER) {
+                ActionTile("Members & codes", Icons.Outlined.Groups, onMembers, Modifier.fillMaxWidth())
+            }
+            if (!owner) OutlinedButton(onLeave) { Text("Leave event") }
         }
-        ActionTile("Help requests", Icons.Outlined.PanTool, onHelpClick, Modifier.fillMaxWidth().enterUp(2))
 
         if (errorMessage != null) {
             Text(

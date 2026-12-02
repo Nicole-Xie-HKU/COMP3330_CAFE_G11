@@ -24,6 +24,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.google.firebase.auth.FirebaseAuth
 import com.group11.cafe.data.model.Event
+import com.group11.cafe.data.model.EventMember
+import com.group11.cafe.data.repository.EventMemberRepository
+import com.group11.cafe.data.repository.UserRepository
 import com.group11.cafe.data.model.Session
 import com.group11.cafe.data.model.UserRole
 import com.group11.cafe.navigation.Screen
@@ -94,7 +97,7 @@ fun ParticipantScheduleRoute(navController: NavHostController, eventId: String?)
         },
         onSessionClick = {
             navController.navigate(
-                Screen.ParticipantSession.createRoute(it.id)
+                Screen.SessionDetails.createRoute(eventId, it.id)
             )
         }
     )
@@ -166,18 +169,11 @@ fun EditEventRoute(navController: NavHostController, eventId: String?) {
     }
 
     val currentEvent = event
-    val signedInUserId = FirebaseAuth.getInstance().currentUser?.uid
-
     if (!loaded) {
         CircularProgressIndicator()
     } else if (currentEvent == null) {
         Text(
             text = errorMessage ?: "Event not found.",
-            color = MaterialTheme.colorScheme.error
-        )
-    } else if (currentEvent.organizerId != signedInUserId) {
-        Text(
-            text = "You cannot edit this event.",
             color = MaterialTheme.colorScheme.error
         )
     } else {
@@ -189,11 +185,6 @@ fun EditEventRoute(navController: NavHostController, eventId: String?) {
             initialDate = currentEvent.date,
             errorMessage = errorMessage,
             onCreateEvent = { name, description, date ->
-                val uid = FirebaseAuth.getInstance().currentUser?.uid
-                if (uid == null || uid != currentEvent.organizerId) {
-                    errorMessage = "You cannot edit this event."
-                    return@CreateEventScreen
-                }
                 val problem = EventValidator.check(name, description, date)
                 if (problem != null) {
                     errorMessage = problem
@@ -217,79 +208,10 @@ fun EditEventRoute(navController: NavHostController, eventId: String?) {
 }
 
 @Composable
-fun EventListRoute(navController: NavHostController) {
-    val eventViewModel: EventViewModel = viewModel()
-    var events by remember { mutableStateOf<List<Event>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    val organizerId = FirebaseAuth.getInstance().currentUser?.uid
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    DisposableEffect(lifecycleOwner, organizerId) {
-        fun loadEvents() {
-            if (organizerId == null) {
-                errorMessage = "Please sign in again."
-                isLoading = false
-                return
-            }
-
-            eventViewModel.getEventsForOrganizer(
-                organizerId,
-                onSuccess = {
-                    events = it
-                    isLoading = false
-                    errorMessage = null
-                },
-                onFailure = {
-                    errorMessage = it.message ?: "Could not load events."
-                    isLoading = false
-                }
-            )
-        }
-
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                loadEvents()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        loadEvents()
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp)
-    ) {
-        Text("My Events", style = MaterialTheme.typography.headlineMedium)
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        if (isLoading) {
-            CircularProgressIndicator()
-        } else if (errorMessage != null) {
-            Text(errorMessage ?: "", color = MaterialTheme.colorScheme.error)
-        } else {
-            EventListScreen(
-                events = events,
-                onEventClick = {
-                    navController.navigate(
-                        Screen.EventDetails.createRoute(it.id)
-                    )
-                }
-            )
-        }
-    }
-}
-
-@Composable
 fun EventDetailsRoute(
     navController: NavHostController,
     eventId: String?,
-    currentUserRole: String
+    member: EventMember?
 ) {
     if (eventId == null) {
         return
@@ -329,9 +251,18 @@ fun EventDetailsRoute(
         } else {
             EventDetailsScreen(
                 event = currentEvent,
-                canEdit = currentUserRole == UserRole.ORGANIZER &&
-                    currentEvent.organizerId ==
-                    FirebaseAuth.getInstance().currentUser?.uid,
+                role = member?.role,
+                owner = currentEvent.organizerId == FirebaseAuth.getInstance().currentUser?.uid,
+                onJoin = {
+                    UserRepository().getCurrentUser({ user ->
+                        EventMemberRepository().join(eventId, user.name, UserRole.PARTICIPANT, "", {}, { errorMessage = it.message })
+                    }, { errorMessage = it.message })
+                },
+                onLeave = {
+                    if (member != null) EventMemberRepository().remove(member, { navController.popBackStack() }, { errorMessage = it.message })
+                },
+                onMembers = { navController.navigate(Screen.Members.createRoute(eventId)) },
+                onAsk = { navController.navigate(Screen.AskHelp.createRoute(eventId)) },
                 errorMessage = errorMessage,
                 onAnnouncementsClick = {
                     navController.navigate(
@@ -374,13 +305,6 @@ fun AnnouncementsRoute(eventId: String?, currentUserRole: String) {
     AnnouncementsPage(
         eventId = eventId.orEmpty(),
         canPost = currentUserRole == UserRole.ORGANIZER
-    )
-}
-
-@Composable
-fun AskHelpRoute(eventId: String?) {
-    AskHelpPage(
-        eventId = eventId.orEmpty()
     )
 }
 

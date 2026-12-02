@@ -8,50 +8,15 @@ sealed class Screen(val route: String) {
 
     object Dashboard : Screen("dashboard")
 
-    object OrganizerDashboard :
-        Screen("organizer_dashboard")
-
-    object CrewDashboard :
-        Screen("crew_dashboard")
-
-    object ParticipantDashboard :
-        Screen("participant_dashboard")
-
-    object ParticipantEventsTab :
-        Screen("participant_events_tab")
-
-    object ParticipantSettings :
-        Screen("participant_settings")
-
-    object OrganizerTasks :
-        Screen("organizer_tasks")
-
-    object CrewTasks :
-        Screen("crew_tasks")
-
-    object MyTasks :
-        Screen("my_tasks")
-
-    object CrewEvents :
-        Screen("crew_events")
-
-    object CrewTeam :
-        Screen("crew_team")
-
-    object CrewSettings :
-        Screen("crew_settings")
-
-    object OrganizerMembers :
-        Screen("organizer_members")
-
-    object OrganizerSettings :
-        Screen("organizer_settings")
+    object Settings : Screen("settings")
+    object Discover : Screen("discover")
+    object MyTasks : Screen("my_tasks")
+    object Members : Screen("members/{eventId}") {
+        fun createRoute(eventId: String) = "members/$eventId"
+    }
 
     object CreateEvent :
         Screen("create_event")
-
-    object EventList :
-        Screen("event_list")
 
     object EventDetails :
         Screen("event_details/{eventId}") {
@@ -102,11 +67,12 @@ sealed class Screen(val route: String) {
     }
 
     object EditSession :
-        Screen("edit_session/{sessionId}") {
+        Screen("edit_session/{eventId}/{sessionId}") {
 
         fun createRoute(
+            eventId: String,
             sessionId: String
-        ) = "edit_session/$sessionId"
+        ) = "edit_session/$eventId/$sessionId"
     }
 
     object EditEvent :
@@ -117,44 +83,31 @@ sealed class Screen(val route: String) {
         ) = "edit_event/$eventId"
     }
 
-    object ParticipantSchedule :
-        Screen("participant_schedule/{eventId}") {
-
-        fun createRoute(
-            eventId: String
-        ) = "participant_schedule/$eventId"
-    }
-
-    object ParticipantSession :
-        Screen("participant_session/{sessionId}") {
-
-        fun createRoute(
-            sessionId: String
-        ) = "participant_session/$sessionId"
-    }
-
     object SessionDetails :
-        Screen("session_details/{sessionId}") {
+        Screen("session_details/{eventId}/{sessionId}") {
 
         fun createRoute(
+            eventId: String,
             sessionId: String
-        ) = "session_details/$sessionId"
+        ) = "session_details/$eventId/$sessionId"
     }
 
     object SessionTasks :
-        Screen("session_tasks/{sessionId}") {
+        Screen("session_tasks/{eventId}/{sessionId}") {
 
         fun createRoute(
+            eventId: String,
             sessionId: String
-        ) = "session_tasks/$sessionId"
+        ) = "session_tasks/$eventId/$sessionId"
     }
 
     object ShiftSchedule :
-        Screen("shift_schedule/{sessionId}") {
+        Screen("shift_schedule/{eventId}/{sessionId}") {
 
         fun createRoute(
+            eventId: String,
             sessionId: String
-        ) = "shift_schedule/$sessionId"
+        ) = "shift_schedule/$eventId/$sessionId"
     }
 
     object AttendanceScanner :

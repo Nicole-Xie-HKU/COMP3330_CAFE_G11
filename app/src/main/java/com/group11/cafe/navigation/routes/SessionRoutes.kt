@@ -115,7 +115,7 @@ fun SessionListRoute(
                 eventDate = event.date,
                 onSessionClick = {
                     navController.navigate(
-                        Screen.SessionDetails.createRoute(it.id)
+                        Screen.SessionDetails.createRoute(eventId, it.id)
                     )
                 }
             )
@@ -368,12 +368,12 @@ fun SessionDetailsRoute(
                 },
                 onTasksClick = {
                     navController.navigate(
-                        Screen.SessionTasks.createRoute(currentSession.id)
+                        Screen.SessionTasks.createRoute(currentSession.eventId, currentSession.id)
                     )
                 },
                 onEditClick = {
                     navController.navigate(
-                        Screen.EditSession.createRoute(currentSession.id)
+                        Screen.EditSession.createRoute(currentSession.eventId, currentSession.id)
                     )
                 },
                 onDeleteClick = {
@@ -388,7 +388,7 @@ fun SessionDetailsRoute(
                 },
                 onShiftClick = {
                     navController.navigate(
-                        Screen.ShiftSchedule.createRoute(currentSession.id)
+                        Screen.ShiftSchedule.createRoute(currentSession.eventId, currentSession.id)
                     )
                 }
             )

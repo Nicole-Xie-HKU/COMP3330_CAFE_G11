@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -29,39 +30,18 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.google.firebase.auth.FirebaseAuth
-import com.group11.cafe.navigation.routes.AnnouncementsRoute
-import com.group11.cafe.navigation.routes.AskHelpRoute
-import com.group11.cafe.navigation.routes.AttendanceListRoute
-import com.group11.cafe.navigation.routes.AttendanceScannerRoute
-import com.group11.cafe.navigation.routes.CreateEventRoute
-import com.group11.cafe.navigation.routes.CreateSessionRoute
-import com.group11.cafe.navigation.routes.CrewDashboardRoute
-import com.group11.cafe.navigation.routes.CrewEventsRoute
-import com.group11.cafe.navigation.routes.CrewSettingsRoute
-import com.group11.cafe.navigation.routes.CrewTasksRoute
-import com.group11.cafe.navigation.routes.CrewTeamRoute
-import com.group11.cafe.navigation.routes.DashboardRoute
-import com.group11.cafe.navigation.routes.EditEventRoute
-import com.group11.cafe.navigation.routes.EditSessionRoute
-import com.group11.cafe.navigation.routes.EventDetailsRoute
-import com.group11.cafe.navigation.routes.EventListRoute
-import com.group11.cafe.navigation.routes.HelpListRoute
-import com.group11.cafe.navigation.routes.LoginRoute
-import com.group11.cafe.navigation.routes.MyTasksRoute
-import com.group11.cafe.navigation.routes.OrganizerDashboardRoute
-import com.group11.cafe.navigation.routes.OrganizerMembersRoute
-import com.group11.cafe.navigation.routes.OrganizerSettingsRoute
-import com.group11.cafe.navigation.routes.OrganizerTasksRoute
-import com.group11.cafe.navigation.routes.ParticipantDashboardRoute
-import com.group11.cafe.navigation.routes.ParticipantEventsTabRoute
-import com.group11.cafe.navigation.routes.ParticipantScheduleRoute
-import com.group11.cafe.navigation.routes.ParticipantSessionRoute
-import com.group11.cafe.navigation.routes.ParticipantSettingsRoute
-import com.group11.cafe.navigation.routes.RegisterRoute
-import com.group11.cafe.navigation.routes.SessionDetailsRoute
-import com.group11.cafe.navigation.routes.SessionListRoute
-import com.group11.cafe.navigation.routes.SessionTasksRoute
-import com.group11.cafe.navigation.routes.ShiftScheduleRoute
+import com.group11.cafe.navigation.routes.*
+import androidx.compose.runtime.DisposableEffect
+import com.group11.cafe.ui.help.AskHelpPage
+import androidx.compose.material3.CircularProgressIndicator
+import com.group11.cafe.data.model.EventMember
+import com.group11.cafe.data.model.UserRole
+import com.group11.cafe.data.repository.EventMemberRepository
+import com.group11.cafe.ui.dashboard.HomePage
+import com.group11.cafe.ui.event.ParticipantEventsPage
+import com.group11.cafe.ui.organizer.MembersPage
+import com.group11.cafe.ui.components.SettingsPage
+import com.group11.cafe.ui.task.MyTasksPage
 import com.group11.cafe.ui.components.AppBackButton
 import com.group11.cafe.ui.components.AppBottomNavigationBar
 import com.group11.cafe.utils.GuestUtils
@@ -71,52 +51,30 @@ import com.group11.cafe.viewmodel.DashboardViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 fun AppNavigation() {
     val navController = rememberNavController()
-    val dashboardViewModel: DashboardViewModel = viewModel()
-    val currentBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = currentBackStackEntry?.destination?.route
-    val signedInUserId = FirebaseAuth.getInstance().currentUser?.uid
-    var currentUserRole by remember { mutableStateOf("") }
-    val startRoute = remember {
-        if (FirebaseAuth.getInstance().currentUser == null) {
-            Screen.Login.route
-        } else {
-            Screen.Dashboard.route
-        }
+    val entry by navController.currentBackStackEntryAsState()
+    val currentRoute = entry?.destination?.route
+    val auth = FirebaseAuth.getInstance()
+    var user by remember { mutableStateOf(auth.currentUser) }
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { user = it.currentUser }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
     }
-    val bottomNavigationItems = if (!GuestUtils.isGuest()) {
-        bottomNavigationItemsForRole(currentUserRole)
-    } else if (currentRoute in listOf(
-            Screen.ParticipantDashboard.route,
-            Screen.ParticipantEventsTab.route,
-            Screen.ParticipantSettings.route
-        )) {
-        participantNavigationItems
-    } else {
-        null
-    }
-    val rootRoutes = setOf(
-        Screen.OrganizerDashboard.route,
-        Screen.CrewDashboard.route,
-        Screen.ParticipantDashboard.route,
-        Screen.ParticipantEventsTab.route,
-        Screen.ParticipantSettings.route,
-        Screen.CrewEvents.route,
-        Screen.CrewTeam.route,
-        Screen.CrewSettings.route,
-        Screen.OrganizerMembers.route,
-        Screen.OrganizerSettings.route
-    )
-
-    LaunchedEffect(signedInUserId) {
-        if (signedInUserId == null) {
-            currentUserRole = ""
-            return@LaunchedEffect
+    val uid = user?.uid
+    var memberships by remember(uid) { mutableStateOf<List<EventMember>?>(null) }
+    var membershipError by remember(uid) { mutableStateOf<String?>(null) }
+    DisposableEffect(uid) {
+        val listener = uid?.let {
+            EventMemberRepository().listenMine(it, { memberships = it; membershipError = null }, {
+                memberships = null
+                membershipError = it.message
+            })
         }
-
-        dashboardViewModel.loadRole {
-            currentUserRole = it.trim()
-        }
+        onDispose { listener?.remove() }
     }
+    val startRoute = remember { if (auth.currentUser == null) Screen.Login.route else Screen.Dashboard.route }
+    val bottomNavigationItems = if (user?.isAnonymous == true) guestItems else accountItems
+    val rootRoutes = bottomNavigationItems.map { it.route }
 
     Scaffold(
         topBar = {
@@ -142,7 +100,7 @@ fun AppNavigation() {
             }
         },
         bottomBar = {
-            if (bottomNavigationItems != null) {
+            if (uid != null && currentRoute in rootRoutes) {
                 AppBottomNavigationBar(
                     items = bottomNavigationItems,
                     currentRoute = currentRoute,
@@ -189,249 +147,56 @@ fun AppNavigation() {
             }
 
             composable(Screen.Dashboard.route) {
-                DashboardRoute(navController)
+                if (membershipError != null) Text(membershipError.orEmpty())
+                HomePage(memberships, { navController.navigate(Screen.EventDetails.createRoute(it)) },
+                    { navController.navigate(Screen.CreateEvent.route) })
             }
+            composable(Screen.Discover.route) {
+                if (user?.isAnonymous == false) ParticipantEventsPage { navController.navigate(Screen.EventDetails.createRoute(it.id)) }
+            }
+            composable(Screen.MyTasks.route) { if (user?.isAnonymous == false) MyTasksPage() }
+            composable(Screen.Settings.route) { SettingsPage { logout(navController) } }
+            composable(Screen.CreateEvent.route) { if (user?.isAnonymous == false) CreateEventRoute(navController) }
 
-            composable(Screen.OrganizerDashboard.route) {
-                OrganizerDashboardRoute(navController)
+            val all = setOf(UserRole.PARTICIPANT, UserRole.CREW, UserRole.ORGANIZER)
+            val staff = setOf(UserRole.CREW, UserRole.ORGANIZER)
+            val organizers = setOf(UserRole.ORGANIZER)
+            fun eventPage(screen: Screen, roles: Set<String?>,
+                          page: @Composable (String, String?, EventMember?) -> Unit) {
+                composable(screen.route) { backStack ->
+                    val eventId = backStack.arguments?.getString("eventId").orEmpty()
+                    val sessionId = backStack.arguments?.getString("sessionId")
+                    val member = memberships?.find { it.eventId == eventId }
+                    when {
+                        membershipError != null -> Text(membershipError.orEmpty())
+                        memberships == null -> CircularProgressIndicator()
+                        member?.role in roles -> page(eventId, sessionId, member)
+                        else -> Text("You no longer have access to this page.", modifier = Modifier.padding(20.dp))
+                    }
+                }
             }
-
-            composable(Screen.CrewDashboard.route) {
-                CrewDashboardRoute(navController)
+            eventPage(Screen.EventDetails, if (user?.isAnonymous == true) all else all + null) { event, _, member ->
+                EventDetailsRoute(navController, event, member)
             }
-
-            composable(Screen.OrganizerTasks.route) {
-                OrganizerTasksRoute()
+            eventPage(Screen.EditEvent, organizers) { event, _, _ -> EditEventRoute(navController, event) }
+            eventPage(Screen.Members, organizers) { event, _, _ -> MembersPage(event) }
+            eventPage(Screen.Announcements, all) { event, _, member -> AnnouncementsRoute(event, member!!.role) }
+            eventPage(Screen.AskHelp, all) { event, _, member -> AskHelpPage(event, member!!.name) }
+            eventPage(Screen.HelpList, staff) { event, _, _ -> HelpListRoute(event) }
+            eventPage(Screen.SessionList, all) { event, _, member ->
+                if (member!!.role == UserRole.PARTICIPANT) ParticipantScheduleRoute(navController, event)
+                else SessionListRoute(navController, event, member.role)
             }
-
-            composable(Screen.CrewTasks.route) {
-                CrewTasksRoute()
+            eventPage(Screen.CreateSession, organizers) { event, _, _ -> CreateSessionRoute(navController, event) }
+            eventPage(Screen.SessionDetails, all) { _, session, member ->
+                if (member!!.role == UserRole.PARTICIPANT) ParticipantSessionRoute(session)
+                else SessionDetailsRoute(navController, session, member.role)
             }
-
-            composable(
-                route = Screen.AttendanceScanner.route,
-                arguments = listOf(
-                    navArgument("eventId") { type = NavType.StringType },
-                    navArgument("sessionId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                AttendanceScannerRoute(
-                    backStackEntry.arguments?.getString("eventId"),
-                    backStackEntry.arguments?.getString("sessionId")
-                )
-            }
-
-            composable(
-                route = Screen.AttendanceList.route,
-                arguments = listOf(
-                    navArgument("eventId") { type = NavType.StringType },
-                    navArgument("sessionId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                AttendanceListRoute(
-                    backStackEntry.arguments?.getString("eventId"),
-                    backStackEntry.arguments?.getString("sessionId")
-                )
-            }
-
-            composable(Screen.ParticipantDashboard.route) {
-                ParticipantDashboardRoute(navController)
-            }
-
-            composable(Screen.ParticipantEventsTab.route) {
-                ParticipantEventsTabRoute(navController)
-            }
-
-            composable(Screen.ParticipantSettings.route) {
-                ParticipantSettingsRoute(navController)
-            }
-
-            composable(Screen.MyTasks.route) {
-                MyTasksRoute()
-            }
-
-            composable(Screen.CrewEvents.route) {
-                CrewEventsRoute(navController)
-            }
-
-            composable(Screen.CrewTeam.route) {
-                CrewTeamRoute()
-            }
-
-            composable(Screen.CrewSettings.route) {
-                CrewSettingsRoute(navController)
-            }
-
-            composable(Screen.OrganizerMembers.route) {
-                OrganizerMembersRoute()
-            }
-
-            composable(Screen.OrganizerSettings.route) {
-                OrganizerSettingsRoute(navController)
-            }
-
-            composable(
-                route = Screen.ParticipantSchedule.route,
-                arguments = listOf(
-                    navArgument("eventId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                ParticipantScheduleRoute(
-                    navController,
-                    backStackEntry.arguments?.getString("eventId")
-                )
-            }
-
-            composable(
-                route = Screen.ParticipantSession.route,
-                arguments = listOf(
-                    navArgument("sessionId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                ParticipantSessionRoute(
-                    backStackEntry.arguments?.getString("sessionId")
-                )
-            }
-
-            composable(Screen.CreateEvent.route) {
-                CreateEventRoute(navController)
-            }
-
-            composable(
-                route = Screen.EditEvent.route,
-                arguments = listOf(
-                    navArgument("eventId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                EditEventRoute(
-                    navController,
-                    backStackEntry.arguments?.getString("eventId")
-                )
-            }
-
-            composable(Screen.EventList.route) {
-                EventListRoute(navController)
-            }
-
-            composable(
-                route = Screen.EventDetails.route,
-                arguments = listOf(
-                    navArgument("eventId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                EventDetailsRoute(
-                    navController,
-                    backStackEntry.arguments?.getString("eventId"),
-                    currentUserRole
-                )
-            }
-
-            composable(
-                route = Screen.Announcements.route,
-                arguments = listOf(
-                    navArgument("eventId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                AnnouncementsRoute(
-                    backStackEntry.arguments?.getString("eventId"),
-                    currentUserRole
-                )
-            }
-
-            composable(
-                route = Screen.AskHelp.route,
-                arguments = listOf(
-                    navArgument("eventId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                AskHelpRoute(
-                    backStackEntry.arguments?.getString("eventId")
-                )
-            }
-
-            composable(
-                route = Screen.HelpList.route,
-                arguments = listOf(
-                    navArgument("eventId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                HelpListRoute(
-                    backStackEntry.arguments?.getString("eventId")
-                )
-            }
-
-            composable(
-                route = Screen.SessionList.route,
-                arguments = listOf(
-                    navArgument("eventId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                SessionListRoute(
-                    navController,
-                    backStackEntry.arguments?.getString("eventId"),
-                    currentUserRole
-                )
-            }
-
-            composable(
-                route = Screen.CreateSession.route,
-                arguments = listOf(
-                    navArgument("eventId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                CreateSessionRoute(
-                    navController,
-                    backStackEntry.arguments?.getString("eventId")
-                )
-            }
-
-            composable(
-                route = Screen.EditSession.route,
-                arguments = listOf(
-                    navArgument("sessionId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                EditSessionRoute(
-                    navController,
-                    backStackEntry.arguments?.getString("sessionId")
-                )
-            }
-
-            composable(
-                route = Screen.SessionDetails.route,
-                arguments = listOf(
-                    navArgument("sessionId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                SessionDetailsRoute(
-                    navController,
-                    backStackEntry.arguments?.getString("sessionId"),
-                    currentUserRole
-                )
-            }
-
-            composable(
-                route = Screen.SessionTasks.route,
-                arguments = listOf(
-                    navArgument("sessionId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                SessionTasksRoute(
-                    backStackEntry.arguments?.getString("sessionId"),
-                    currentUserRole
-                )
-            }
-
-            composable(
-                route = Screen.ShiftSchedule.route,
-                arguments = listOf(
-                    navArgument("sessionId") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                ShiftScheduleRoute(
-                    backStackEntry.arguments?.getString("sessionId")
-                )
-            }
+            eventPage(Screen.EditSession, organizers) { _, session, _ -> EditSessionRoute(navController, session) }
+            eventPage(Screen.ShiftSchedule, organizers) { _, session, _ -> ShiftScheduleRoute(session) }
+            eventPage(Screen.SessionTasks, staff) { _, session, member -> SessionTasksRoute(session, member!!.role) }
+            eventPage(Screen.AttendanceScanner, staff) { event, session, _ -> AttendanceScannerRoute(event, session) }
+            eventPage(Screen.AttendanceList, staff) { event, session, _ -> AttendanceListRoute(event, session) }
         }
     }
 }
@@ -441,7 +206,7 @@ private fun screenTitle(route: String?): String {
         Screen.Register.route -> "Sign up"
         Screen.CreateEvent.route -> "New event"
         Screen.EditEvent.route -> "Edit event"
-        Screen.EventList.route -> "My events"
+        Screen.Members.route -> "Members & codes"
         Screen.EventDetails.route -> "Event"
         Screen.Announcements.route -> "Announcements"
         Screen.AskHelp.route -> "Ask for help"
@@ -449,13 +214,11 @@ private fun screenTitle(route: String?): String {
         Screen.SessionList.route -> "Sessions"
         Screen.CreateSession.route -> "New session"
         Screen.EditSession.route -> "Edit session"
-        Screen.ParticipantSchedule.route -> "Schedule"
-        Screen.ParticipantSession.route, Screen.SessionDetails.route -> "Session"
+        Screen.SessionDetails.route -> "Session"
         Screen.SessionTasks.route -> "Session tasks"
         Screen.ShiftSchedule.route -> "Running late or early"
         Screen.AttendanceScanner.route -> "Scan check-ins"
         Screen.AttendanceList.route -> "Attendance"
-        Screen.OrganizerTasks.route, Screen.CrewTasks.route -> "Tasks"
         Screen.MyTasks.route -> "My tasks"
         else -> ""
     }

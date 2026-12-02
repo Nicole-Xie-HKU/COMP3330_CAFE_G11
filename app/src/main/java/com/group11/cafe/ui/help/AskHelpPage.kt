@@ -45,30 +45,21 @@ import java.util.UUID
 
 @Composable
 fun AskHelpPage(
-    eventId: String
+    eventId: String,
+    name: String
 ) {
     val helpViewModel: HelpViewModel = viewModel()
-    val dashboardViewModel: DashboardViewModel = viewModel()
     val requesterId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
 
-    var name by remember { mutableStateOf("Guest") }
     var place by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var requests by remember { mutableStateOf<List<HelpRequest>>(emptyList()) }
     var message by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        if (!GuestUtils.isGuest()) {
-            dashboardViewModel.loadCurrentUser(
-                onSuccess = { name = it.name },
-                onFailure = { message = it.message }
-            )
-        }
-    }
-
     DisposableEffect(eventId) {
         val listener = helpViewModel.listen(
             eventId,
+            requesterId = requesterId,
             onChange = {
                 requests = it
                     .filter { request -> request.requesterId == requesterId }
