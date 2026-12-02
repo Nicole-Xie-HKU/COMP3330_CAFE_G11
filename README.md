@@ -262,3 +262,7 @@ Make sure:
 - Create a separate feature branch for new work.
 - Submit Pull Requests to merge changes into `main`.
 - Do not commit directly to `main`.
+## Credits
+- Fonts: [Fraunces](https://github.com/undercasetype/Fraunces) and [DM Sans](https://github.com/googlefonts/dm-fonts), SIL Open Font License 1.1 (licence texts in `app/src/main/res/raw/`).
+- Icons: Material Icons (Apache License 2.0).
+- QR codes: ZXing (Apache License 2.0). QR scanning: Google ML Kit Barcode Scanning. Camera: CameraX.
