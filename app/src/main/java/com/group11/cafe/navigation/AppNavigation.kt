@@ -15,23 +15,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import com.group11.cafe.ui.components.Motion
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import com.google.firebase.auth.FirebaseAuth
 import com.group11.cafe.navigation.routes.*
 import androidx.compose.runtime.DisposableEffect
+import com.group11.cafe.ui.help.HelpListPage
 import com.group11.cafe.ui.help.AskHelpPage
 import androidx.compose.material3.CircularProgressIndicator
 import com.group11.cafe.data.model.EventMember
@@ -44,8 +41,6 @@ import com.group11.cafe.ui.components.SettingsPage
 import com.group11.cafe.ui.task.MyTasksPage
 import com.group11.cafe.ui.components.AppBackButton
 import com.group11.cafe.ui.components.AppBottomNavigationBar
-import com.group11.cafe.utils.GuestUtils
-import com.group11.cafe.viewmodel.DashboardViewModel
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -182,7 +177,7 @@ fun AppNavigation() {
             eventPage(Screen.Members, organizers) { event, _, _ -> MembersPage(event) }
             eventPage(Screen.Announcements, all) { event, _, member -> AnnouncementsRoute(event, member!!.role) }
             eventPage(Screen.AskHelp, all) { event, _, member -> AskHelpPage(event, member!!.name) }
-            eventPage(Screen.HelpList, staff) { event, _, _ -> HelpListRoute(event) }
+            eventPage(Screen.HelpList, staff) { event, _, member -> HelpListPage(event, member!!.name) }
             eventPage(Screen.SessionList, all) { event, _, member ->
                 if (member!!.role == UserRole.PARTICIPANT) ParticipantScheduleRoute(navController, event)
                 else SessionListRoute(navController, event, member.role)

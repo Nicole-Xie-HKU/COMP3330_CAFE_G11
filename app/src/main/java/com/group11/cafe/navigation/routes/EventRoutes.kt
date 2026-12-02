@@ -1,10 +1,5 @@
 package com.group11.cafe.navigation.routes
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,11 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.google.firebase.auth.FirebaseAuth
@@ -33,10 +23,7 @@ import com.group11.cafe.navigation.Screen
 import com.group11.cafe.ui.event.AnnouncementsPage
 import com.group11.cafe.ui.event.CreateEventScreen
 import com.group11.cafe.ui.event.EventDetailsScreen
-import com.group11.cafe.ui.event.EventListScreen
 import com.group11.cafe.ui.event.ParticipantScheduleScreen
-import com.group11.cafe.ui.help.AskHelpPage
-import com.group11.cafe.ui.help.HelpListPage
 import com.group11.cafe.utils.EventValidator
 import com.group11.cafe.viewmodel.EventViewModel
 import com.group11.cafe.viewmodel.SessionViewModel
@@ -109,7 +96,9 @@ fun CreateEventRoute(navController: NavHostController) {
 
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
+    var saving by remember { mutableStateOf(false) }
     CreateEventScreen(
+        saving = saving,
         errorMessage = errorMessage,
         onCreateEvent = { name, description, date ->
             val problem = EventValidator.check(name, description, date)
@@ -133,10 +122,17 @@ fun CreateEventRoute(navController: NavHostController) {
                 createdAt = System.currentTimeMillis()
             )
 
+            if (saving) return@CreateEventScreen
+            saving = true
             eventViewModel.createEvent(
                 event,
-                onSuccess = { navController.popBackStack() },
+                onSuccess = {
+                    navController.navigate(Screen.EventDetails.createRoute(event.id)) {
+                        popUpTo(Screen.CreateEvent.route) { inclusive = true }
+                    }
+                },
                 onFailure = {
+                    saving = false
                     errorMessage = it.message ?: "Could not create the event."
                 }
             )
@@ -308,9 +304,3 @@ fun AnnouncementsRoute(eventId: String?, currentUserRole: String) {
     )
 }
 
-@Composable
-fun HelpListRoute(eventId: String?) {
-    HelpListPage(
-        eventId = eventId.orEmpty()
-    )
-}

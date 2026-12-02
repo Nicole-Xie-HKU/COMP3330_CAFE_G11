@@ -4,37 +4,12 @@ import androidx.lifecycle.ViewModel
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.ListenerRegistration
 import com.group11.cafe.data.model.Event
-import com.group11.cafe.data.repository.AnnouncementRepository
-import com.group11.cafe.data.repository.AttendanceRepository
 import com.group11.cafe.data.repository.EventRepository
-import com.group11.cafe.data.repository.HelpRepository
-import com.group11.cafe.data.repository.SessionRepository
-import com.group11.cafe.data.repository.SignupRepository
-import com.group11.cafe.data.repository.TaskRepository
-import com.group11.cafe.utils.EventDeleteSteps
 
 class EventViewModel : ViewModel() {
 
     private val repository =
         EventRepository()
-
-    private val sessionRepository =
-        SessionRepository()
-
-    private val taskRepository =
-        TaskRepository()
-
-    private val announcementRepository =
-        AnnouncementRepository()
-
-    private val helpRepository =
-        HelpRepository()
-
-    private val attendanceRepository =
-        AttendanceRepository()
-
-    private val signupRepository =
-        SignupRepository()
 
     fun createEvent(
         event: Event,
@@ -44,41 +19,6 @@ class EventViewModel : ViewModel() {
 
         repository.createEvent(
             event,
-            onSuccess,
-            onFailure
-        )
-    }
-
-    fun getEventsForOrganizer(
-        organizerId: String,
-        onSuccess: (List<Event>) -> Unit,
-        onFailure: (Exception) -> Unit
-    ) {
-
-        repository.getEventsForOrganizer(
-            organizerId,
-            onSuccess,
-            onFailure
-        )
-    }
-
-    fun getEventsForOrganizers(
-        organizerIds: List<String>,
-        onSuccess: (List<Event>) -> Unit,
-        onFailure: (Exception) -> Unit
-    ) {
-        repository.getEventsForOrganizers(
-            organizerIds,
-            onSuccess,
-            onFailure
-        )
-    }
-
-    fun getAllEvents(
-        onSuccess: (List<Event>) -> Unit,
-        onFailure: (Exception) -> Unit
-    ) {
-        repository.getAllEvents(
             onSuccess,
             onFailure
         )
@@ -138,33 +78,6 @@ class EventViewModel : ViewModel() {
         onSuccess: () -> Unit,
         onFailure: (Exception) -> Unit
     ) {
-        EventDeleteSteps.run(
-            listOf(
-                { done, failed ->
-                    sessionRepository.deleteForEvent(eventId, done, failed)
-                },
-                { done, failed ->
-                    taskRepository.deleteForEvent(eventId, done, failed)
-                },
-                { done, failed ->
-                    announcementRepository.deleteForEvent(eventId, done, failed)
-                },
-                { done, failed ->
-                    helpRepository.deleteForEvent(eventId, done, failed)
-                },
-                { done, failed ->
-                    attendanceRepository.deleteForEvent(eventId, done, failed)
-                },
-                { done, failed ->
-                    signupRepository.deleteForEvent(eventId, done, failed)
-                },
-                { done, failed ->
-                    repository.deleteEvent(eventId, done, failed)
-                }
-            ),
-            onSuccess,
-            onFailure
-        )
+        repository.deleteEvent(eventId, onSuccess, onFailure)
     }
-
 }

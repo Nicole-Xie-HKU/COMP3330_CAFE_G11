@@ -37,6 +37,7 @@ fun CreateEventScreen(
     initialDescription: String = "",
     initialDate: String = "",
     errorMessage: String? = null,
+    saving: Boolean = false,
     onCreateEvent: (
         String,
         String,
@@ -126,6 +127,7 @@ fun CreateEventScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
+            enabled = !saving,
             onClick = {
                 onCreateEvent(
                     eventName,

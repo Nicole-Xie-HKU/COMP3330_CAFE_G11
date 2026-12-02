@@ -20,7 +20,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.group11.cafe.ui.components.ActionTile
 import com.group11.cafe.ui.components.EventCover
 import com.group11.cafe.ui.components.OverflowMenu
-import com.group11.cafe.ui.components.enterUp
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
